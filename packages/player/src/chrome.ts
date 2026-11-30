@@ -1,5 +1,5 @@
 // Chrome — the controls bar: play/pause, elapsed/remaining, scrubber with chapter
-// and pause-checkpoint ticks, captions toggle, fullscreen, project credit,
+// and pause-checkpoint ticks, captions toggle, fullscreen,
 // and keyboard shortcuts.
 
 import type { LessonTracks } from "@tangible/core";
@@ -47,8 +47,9 @@ export class Chrome {
 
     this.playBtn = doc.createElement("button");
     this.playBtn.className = "xv-play";
+    this.playBtn.type = "button";
     this.playBtn.textContent = "▶";
-    this.playBtn.setAttribute("aria-label", "Play lesson");
+    this.playBtn.setAttribute("aria-label", "재생");
     this.playBtn.onclick = () => this.togglePlay();
 
     this.scrubber = doc.createElement("input");
@@ -57,7 +58,7 @@ export class Chrome {
     this.scrubber.max = "1000";
     this.scrubber.value = "0";
     this.scrubber.className = "xv-scrubber";
-    this.scrubber.setAttribute("aria-label", "Lesson position");
+    this.scrubber.setAttribute("aria-label", "재생 위치");
     // Seek live while dragging; suppress the frame loop's value writes so the drag
     // isn't fought back to the playhead. Driven by `input` (fires on every value
     // change in all browsers) with a watchdog — robust to flaky pointer events on
@@ -82,31 +83,35 @@ export class Chrome {
 
     const captions = doc.createElement("button");
     captions.className = "xv-captions-toggle";
-    captions.textContent = "CC";
-    captions.setAttribute("aria-label", "Show captions");
+    captions.type = "button";
+    captions.textContent = "자막";
+    captions.setAttribute("aria-label", "자막 켜기");
     captions.setAttribute("aria-pressed", "false");
     captions.onclick = () => {
       this.captionsOn = !this.captionsOn;
       captions.setAttribute("aria-pressed", String(this.captionsOn));
-      captions.setAttribute("aria-label", this.captionsOn ? "Hide captions" : "Show captions");
+      captions.setAttribute("aria-label", this.captionsOn ? "자막 끄기" : "자막 켜기");
       opts.onCaptionsToggle?.(this.captionsOn);
     };
 
     const full = doc.createElement("button");
     full.className = "xv-fullscreen";
+    full.type = "button";
     full.textContent = "⛶";
-    full.setAttribute("aria-label", "Enter full screen");
+    full.setAttribute("aria-label", "전체 화면 전환");
     full.onclick = () => this.toggleFullscreen();
 
-    const credit = doc.createElement("a");
-    credit.className = "xv-credit";
-    credit.href = "https://github.com/scienceetonnante/tangible";
-    credit.target = "_blank";
-    credit.rel = "noopener noreferrer";
-    credit.textContent = "Made with Tangible";
-    credit.setAttribute("aria-label", "Made with Tangible (opens in a new tab)");
+    const seekButton = (seconds: number, label: string) => {
+      const button = doc.createElement("button");
+      button.type = "button";
+      button.className = seconds < 0 ? "xv-back" : "xv-forward";
+      button.textContent = seconds < 0 ? "−5초" : "+5초";
+      button.setAttribute("aria-label", label);
+      button.onclick = () => this.seekBy(seconds);
+      return button;
+    };
 
-    this.el.append(this.playBtn, this.scrubber, this.elapsed, captions, full, credit);
+    this.el.append(this.playBtn, seekButton(-5, "5초 뒤로"), seekButton(5, "5초 앞으로"), this.scrubber, this.elapsed, captions, full);
   }
 
   /** Global keyboard shortcuts; returns a disposer. */
@@ -122,8 +127,8 @@ export class Chrome {
         this.togglePlay();
       } else if (slider) return;
       else if (e.key === "f") this.toggleFullscreen();
-      else if (e.key === "ArrowRight") this.clock.seek(this.clock.t + 5);
-      else if (e.key === "ArrowLeft") this.clock.seek(this.clock.t - 5);
+      else if (e.key === "ArrowRight") this.seekBy(5);
+      else if (e.key === "ArrowLeft") this.seekBy(-5);
     };
     (target as HTMLElement).addEventListener("keydown", onKey as EventListener);
     return () => (target as HTMLElement).removeEventListener("keydown", onKey as EventListener);
@@ -140,8 +145,12 @@ export class Chrome {
     const icon = this.clock.playing ? "⏸" : "▶";
     if (this.playBtn.textContent !== icon) {
       this.playBtn.textContent = icon;
-      this.playBtn.setAttribute("aria-label", this.clock.playing ? "Pause lesson" : "Play lesson");
+      this.playBtn.setAttribute("aria-label", this.clock.playing ? "일시정지" : "재생");
     }
+  }
+
+  private seekBy(seconds: number): void {
+    this.clock.seek(Math.min(this.duration(), this.clock.t + seconds));
   }
 
   private togglePlay(): void {

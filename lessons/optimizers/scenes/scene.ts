@@ -218,6 +218,9 @@ const NIGHT_CSS = `
 .xv-shell.optimizers-night-shell .xv-assistant-footer { color: #aeb6c2; }
 .xv-shell.optimizers-night-shell .xv-assistant-turn { border-color: #515967; }
 body.optimizers-night-page { background: #050609; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .xv-shell:not(.xv-export) .optimizers-night { --xv-scene-height: clamp(440px, 102vw, 610px); }
+}
 `;
 
 function applyNightTheme(ctx: SceneContext): () => void {

@@ -13,6 +13,7 @@ import { Board } from "./board.js";
 import { Captions } from "./captions.js";
 import { PauseGate } from "./pause-gate.js";
 import { Chrome } from "./chrome.js";
+import { StudyLayouts } from "./study-layouts.js";
 import { parseDevParams } from "./url.js";
 import { AnswerTimeline, timeAnswerBeats } from "./answer-timeline.js";
 import { AssistantPanel } from "./assistant-panel.js";
@@ -69,6 +70,7 @@ export class Player {
   readonly captions: Captions;
   readonly pauseGate: PauseGate;
   private pausePanel: PausePanel;
+  private study?: StudyLayouts;
   readonly chrome?: Chrome;
   readonly audio: HTMLAudioElement;
   readonly assistant?: AssistantPanel;
@@ -146,7 +148,6 @@ export class Player {
     this.pausePanel = new PausePanel({ onContinue: () => void this.clock.play() });
 
     this.container.append(this.canvas, overlay, boardPanel, this.captions.el, this.pausePanel.el, this.audio);
-    this.container.append(portraitMessage());
     this.shell.append(this.container);
     opts.mount.append(this.shell);
     this.resize();
@@ -164,6 +165,8 @@ export class Player {
     if (opts.chrome !== false && !dev.nochrome && !dev.export) {
       this.chrome = new Chrome(this.clock, opts.tracks, { onCaptionsToggle: (on) => this.captions.setVisible(on) });
       this.container.append(this.chrome.el);
+      this.study = new StudyLayouts(this.clock, opts.tracks, opts.captionsVtt ?? "");
+      this.study.el.hidden = Boolean(opts.introduction);
       if (!opts.introduction) this.unbindKeys = this.chrome.bindKeys();
     }
     if (opts.assistant && !dev.export) {
@@ -172,7 +175,7 @@ export class Player {
       this.assistantClientId = persistentClientId();
       this.assistant = new AssistantPanel({
         onAsk: (question) => void this.ask(question, opts.assistant!.context),
-        onCancel: () => this.cancelAnswer("Cancelled"),
+        onCancel: () => this.cancelAnswer("취소했습니다."),
         onExpandedChange: (expanded) => {
           this.shell.classList.toggle("xv-assistant-expanded", expanded);
           this.resize();
@@ -192,6 +195,7 @@ export class Player {
         if (hasPlayed) this.assistant?.setPauseEnabled(true);
       });
     }
+    if (this.study) this.shell.append(this.study.el);
     if (dev.state) this.dumpState = true;
     if (dev.t !== undefined) {
       this.clock.seek(dev.t);
@@ -208,6 +212,7 @@ export class Player {
         onStart: () => void this.beginLesson(),
         onRetry: () => void this.loadAudio(),
       });
+      this.lockLessonControls(true);
       this.container.append(this.startScreen.el);
     }
 
@@ -250,7 +255,7 @@ export class Player {
       this.startScreen.setReady();
     } catch (error) {
       console.error("narration loading failed:", error);
-      this.startScreen.setFailed("The narration could not load. Check your connection and try again.");
+      this.startScreen.setFailed("해설을 불러올 수 없습니다. 연결을 확인하고 다시 시도하세요.");
     }
   }
 
@@ -259,12 +264,21 @@ export class Player {
     this.startScreen.setStarting();
     if (!(await withTimeout(this.clock.play(), AUDIO_START_TIMEOUT_MS))) {
       this.clock.pause();
-      this.startScreen.setFailed("The narration could not start. Try again.", "start");
+      this.startScreen.setFailed("해설을 재생할 수 없습니다. 다시 시도하세요.", "start");
       return;
     }
     this.startScreen.el.remove();
     this.startScreen = undefined;
+    this.lockLessonControls(false);
+    if (this.study) this.study.el.hidden = false;
     if (this.chrome && !this.unbindKeys) this.unbindKeys = this.chrome.bindKeys();
+  }
+
+  /** The deliberate first start also applies to keyboard and assistive input. */
+  private lockLessonControls(locked: boolean): void {
+    for (const element of [this.canvas, this.overlay, this.board.el, this.pausePanel.el, this.chrome?.el, this.assistant?.el]) {
+      if (element) element.inert = locked;
+    }
   }
 
   private waitForAudioReady(): Promise<void> {
@@ -319,6 +333,7 @@ export class Player {
     this.pausePanel.update(this.pauseGate.holding, this.pauseGate.activePrompt);
     if (this.pauseGate.activePrompt === null) this.captions.update(t);
     this.chrome?.update(t);
+    this.study?.update(t);
     if (this.dumpState) window.__XV_STATE__ = { ...this.store.plain };
   }
 
@@ -378,7 +393,7 @@ export class Player {
     this.clearActiveAnswer();
     const abort = new AbortController();
     this.answerAbort = abort;
-    this.assistant!.setBusy(true, "Thinking…");
+    this.assistant!.setBusy(true, "답변 작성 중…");
     const body: AssistantRequest = {
       lessonId: context.lessonId,
       question,
@@ -402,7 +417,7 @@ export class Player {
       this.assistant!.addTurn(question, answer.answer, answer.beats);
       this.startAnswer(answer, context);
     } catch (error) {
-      if (this.answerAbort === abort && !abort.signal.aborted && (error as Error).name !== "AbortError") this.assistant!.fail(`Answer failed: ${(error as Error).message}`);
+      if (this.answerAbort === abort && !abort.signal.aborted && (error as Error).name !== "AbortError") this.assistant!.fail(`답변을 받지 못했습니다. ${(error as Error).message}`);
     } finally {
       if (this.answerAbort === abort) this.answerAbort = undefined;
     }
@@ -461,17 +476,6 @@ function el(tag: string, className: string): HTMLElement {
   const e = document.createElement(tag);
   if (className) e.className = className;
   return e;
-}
-
-function portraitMessage(): HTMLElement {
-  const notice = el("div", "xv-portrait-message");
-  notice.setAttribute("role", "note");
-  const title = el("strong", "xv-portrait-title");
-  title.textContent = "This lesson needs a wider screen.";
-  const explanation = el("span", "xv-portrait-explanation");
-  explanation.textContent = "Rotate your phone to landscape, or continue on a tablet or computer.";
-  notice.append(title, explanation);
-  return notice;
 }
 
 const CLIENT_ID_KEY = "tangible.assistantClientId";

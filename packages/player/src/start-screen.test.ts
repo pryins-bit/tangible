@@ -10,7 +10,7 @@ describe("lesson start screen", () => {
     expect(screen.el.querySelector(".xv-start-promise")).toBeNull();
     expect(screen.el.querySelector(".xv-start-meta")).toBeNull();
     expect(screen.el.querySelector(".xv-start-interactive")?.textContent).toBe(
-      "This scene is interactive. Change the point of view and parameters while you listen.",
+      "장면을 직접 조작해 보세요. 방금 본 설명은 5초씩 되짚을 수 있습니다.",
     );
   });
 

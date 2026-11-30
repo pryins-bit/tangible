@@ -115,7 +115,7 @@ export function highlightPython(code: string): string {
 function layout(): string {
   return `
     <header class="python-titlebar">
-      <div><span class="python-mark">›_</span><strong> Tiny token sampler</strong></div>
+      <strong>Tiny token sampler</strong>
       <div class="python-status">Browser Python · loads on first run</div>
     </header>
     <main class="python-main">

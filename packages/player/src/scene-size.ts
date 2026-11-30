@@ -21,7 +21,9 @@ export function presentationScale(width: number, height: number, designSize?: De
 
 /** Match HTML magnification and a crisp canvas to the actual player rectangle. */
 export function resizeScene(canvas: HTMLCanvasElement, container: HTMLElement, designSize?: DesignSize): SceneSize {
-  const bounds = container.getBoundingClientRect();
+  // In portrait, lesson notes and playback controls occupy rows below the canvas.
+  const canvasBounds = canvas.getBoundingClientRect();
+  const bounds = canvasBounds.width && canvasBounds.height ? canvasBounds : container.getBoundingClientRect();
   const width = bounds.width || 640, height = bounds.height || 360;
   const scale = presentationScale(width, height, designSize);
   // CSS zoom preserves the player's displayed width while scaling its layout units,

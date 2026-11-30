@@ -50,29 +50,40 @@ describe("Chrome scrubber", () => {
 
     chrome.update(0);
     expect(playBtn.textContent).toBe("▶");
-    expect(playBtn.getAttribute("aria-label")).toBe("Play lesson");
+    expect(playBtn.getAttribute("aria-label")).toBe("재생");
     media.paused = false; // playing (as if any code/event changed it)
     chrome.update(0);
     expect(playBtn.textContent).toBe("⏸");
-    expect(playBtn.getAttribute("aria-label")).toBe("Pause lesson");
+    expect(playBtn.getAttribute("aria-label")).toBe("일시정지");
   });
 
   it("labels playback controls and reports the captions state", () => {
     const chrome = new Chrome(new AudioClock(new FakeMedia()), tracks);
     const captions = chrome.el.querySelector(".xv-captions-toggle") as HTMLButtonElement;
-    const credit = chrome.el.querySelector(".xv-credit") as HTMLAnchorElement;
 
-    expect((chrome.el.querySelector(".xv-scrubber") as HTMLInputElement).ariaLabel).toBe("Lesson position");
-    expect((chrome.el.querySelector(".xv-fullscreen") as HTMLButtonElement).ariaLabel).toBe("Enter full screen");
-    expect(credit.textContent).toBe("Made with Tangible");
-    expect(credit.href).toBe("https://github.com/scienceetonnante/tangible");
-    expect(credit.target).toBe("_blank");
-    expect(credit.rel).toBe("noopener noreferrer");
-    expect(credit.ariaLabel).toBe("Made with Tangible (opens in a new tab)");
+    expect((chrome.el.querySelector(".xv-scrubber") as HTMLInputElement).ariaLabel).toBe("재생 위치");
+    expect((chrome.el.querySelector(".xv-fullscreen") as HTMLButtonElement).ariaLabel).toBe("전체 화면 전환");
     expect(captions.getAttribute("aria-pressed")).toBe("false");
     captions.click();
     expect(captions.getAttribute("aria-pressed")).toBe("true");
-    expect(captions.ariaLabel).toBe("Hide captions");
+    expect(captions.ariaLabel).toBe("자막 끄기");
+  });
+
+  it("steps by five seconds without passing either end or starting playback", () => {
+    const media = new FakeMedia();
+    const chrome = new Chrome(new AudioClock(media), tracks);
+    const back = chrome.el.querySelector<HTMLButtonElement>(".xv-back")!;
+    const forward = chrome.el.querySelector<HTMLButtonElement>(".xv-forward")!;
+    media.currentTime = 3;
+    back.click();
+    expect(media.currentTime).toBe(0);
+    forward.click();
+    expect(media.currentTime).toBe(5);
+    media.currentTime = 18;
+    forward.click();
+    expect(media.currentTime).toBe(20);
+    expect(media.paused).toBe(true);
+    expect(chrome.el.querySelector("a")).toBeNull();
   });
 
   it("does not trigger playback shortcuts while the learner types a question", () => {

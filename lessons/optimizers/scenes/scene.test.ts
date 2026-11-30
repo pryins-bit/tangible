@@ -151,6 +151,20 @@ describe("optimizer scene", () => {
     expect((schema.camera.default as OrbitState).elevation).toBeGreaterThan(1.1);
   });
 
+  it.each([320, 360, 412])("keeps portrait switches and rate labels usable at %ipx", (width) => {
+    const view = { width, height: 440 };
+    const boxes = [0, 1, 2].map((index) => toggleBox(view, index));
+    for (const [i, box] of boxes.entries()) {
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      if (i > 0) expect(box.x).toBeGreaterThan(boxes[i - 1]!.x + boxes[i - 1]!.width);
+    }
+    expect(boxes[2]!.x + boxes[2]!.width).toBeLessThanOrEqual(view.width);
+    const rates = SLIDERS.filter((slider) => slider.section === "algorithm").map((slider) => sliderBox(view, slider));
+    for (const rate of rates) expect(rate.x1 - rate.x0).toBeGreaterThan(120);
+    for (let i = 1; i < rates.length; i++) expect(rates[i]!.y - rates[i - 1]!.y).toBeGreaterThan(44);
+  });
+
   it("widens the surface and narrows the algorithm column", () => {
     const view = { width: 1280, height: 720 };
     const landscape = landscapeBox(view);

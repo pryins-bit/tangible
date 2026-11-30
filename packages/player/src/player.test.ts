@@ -69,7 +69,7 @@ describe("Player composition", () => {
     expect(mount.querySelector(".xv-shell")!.classList.contains("xv-with-assistant")).toBe(false);
     expect(mount.querySelector("canvas")).toBeTruthy();
     expect(mount.querySelector(".xv-chrome")).toBeTruthy();
-    expect(mount.querySelector(".xv-portrait-message")?.textContent).toContain("Rotate your phone to landscape");
+    expect(mount.querySelector(".xv-portrait-message")).toBeNull();
     expect(mount.querySelector(".xv-gate")).toBeNull();
 
     player.audio.currentTime = 5;
@@ -133,7 +133,7 @@ describe("Player composition", () => {
     expect(mount.querySelector(".xv-start-screen")?.getAttribute("data-state")).toBe("loading");
     player.audio.dispatchEvent(new Event("canplay"));
     await vi.waitFor(() => expect(mount.querySelector(".xv-start-screen")?.getAttribute("data-state")).toBe("ready"));
-    expect(mount.querySelector(".xv-start-status")?.textContent).toBe("Ready");
+    expect(mount.querySelector(".xv-start-status")?.textContent).toBe("준비 완료");
     (mount.querySelector(".xv-start-button") as HTMLButtonElement).click();
     await vi.waitFor(() => expect(mount.querySelector(".xv-start-screen")).toBeNull());
     expect(player.audio.play).toHaveBeenCalledOnce();
@@ -155,7 +155,7 @@ describe("Player composition", () => {
 
     player.start();
     await vi.waitFor(() => expect(mount.querySelector(".xv-start-screen")?.getAttribute("data-state")).toBe("failed"));
-    expect(mount.querySelector(".xv-start-status")?.textContent).toContain("Check your connection");
+    expect(mount.querySelector(".xv-start-status")?.textContent).toContain("연결을 확인");
     (mount.querySelector(".xv-start-button") as HTMLButtonElement).click();
     await vi.waitFor(() => expect(player.audio.load).toHaveBeenCalledOnce());
     player.audio.dispatchEvent(new Event("canplay"));
@@ -183,7 +183,7 @@ describe("Player composition", () => {
 
     await vi.advanceTimersByTimeAsync(5_000);
     expect(mount.querySelector(".xv-start-screen")?.getAttribute("data-state")).toBe("failed");
-    expect(mount.querySelector(".xv-start-status")?.textContent).toContain("could not start");
+    expect(mount.querySelector(".xv-start-status")?.textContent).toContain("재생할 수 없습니다");
     expect(player.audio.pause).toHaveBeenCalledOnce();
     player.dispose();
   });

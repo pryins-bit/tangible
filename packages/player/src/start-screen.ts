@@ -17,7 +17,7 @@ export class StartScreen {
 
   constructor(introduction: LessonIntroduction, actions: StartScreenActions) {
     this.el = div("xv-start-screen");
-    this.el.setAttribute("aria-label", "Lesson introduction");
+    this.el.setAttribute("aria-label", "학습 시작");
 
     const content = div("xv-start-content");
 
@@ -27,11 +27,7 @@ export class StartScreen {
 
     const interactive = document.createElement("p");
     interactive.className = "xv-start-interactive";
-    interactive.textContent = "This scene is interactive. Change the point of view and parameters while you listen.";
-
-    const orientation = document.createElement("p");
-    orientation.className = "xv-orientation-notice";
-    orientation.textContent = "For the best experience on a phone, rotate to landscape or use a larger screen.";
+    interactive.textContent = "장면을 직접 조작해 보세요. 방금 본 설명은 5초씩 되짚을 수 있습니다.";
 
     const controls = div("xv-start-controls");
     const live = div("xv-start-status");
@@ -51,7 +47,7 @@ export class StartScreen {
     };
 
     controls.append(live, this.button);
-    content.append(title, interactive, orientation, controls);
+    content.append(title, interactive, controls);
     this.el.append(content);
     this.setLoading();
   }
@@ -59,26 +55,26 @@ export class StartScreen {
   setLoading(): void {
     this.el.dataset.state = "loading";
     this.action = "start";
-    this.status.textContent = "Loading narration…";
+    this.status.textContent = "해설을 불러오는 중…";
     this.spinner.hidden = false;
-    this.button.textContent = "Loading…";
+    this.button.textContent = "불러오는 중…";
     this.button.disabled = true;
   }
 
   setReady(): void {
     this.el.dataset.state = "ready";
     this.action = "start";
-    this.status.textContent = "Ready";
+    this.status.textContent = "준비 완료";
     this.spinner.hidden = true;
-    this.button.textContent = "Start lesson";
+    this.button.textContent = "학습 시작";
     this.button.disabled = false;
   }
 
   setStarting(): void {
     this.el.dataset.state = "starting";
-    this.status.textContent = "Starting…";
+    this.status.textContent = "시작하는 중…";
     this.spinner.hidden = false;
-    this.button.textContent = "Starting…";
+    this.button.textContent = "시작하는 중…";
     this.button.disabled = true;
   }
 
@@ -87,7 +83,7 @@ export class StartScreen {
     this.action = action;
     this.status.textContent = message;
     this.spinner.hidden = true;
-    this.button.textContent = "Try again";
+    this.button.textContent = "다시 시도";
     this.button.disabled = false;
   }
 }

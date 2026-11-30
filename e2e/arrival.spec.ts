@@ -19,7 +19,7 @@ test("loading becomes a deliberate start and never autoplays", async ({ page }, 
   await expect.poll(() => page.evaluate(() => (window as any).__player.clock.playing)).toBe(false);
 
   await expect(screen).toHaveAttribute("data-state", "ready");
-  await expect(page.locator(".xv-start-status")).toHaveText("Ready");
+  await expect(page.locator(".xv-start-status")).toHaveText("준비 완료");
   await page.locator(".xv-start-button").click();
   await expect(screen).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => (window as any).__player.clock.playing)).toBe(true);
@@ -35,20 +35,25 @@ test("static-style blob narration remains playable", async ({ page }, testInfo) 
   await expect.poll(() => page.evaluate(() => (window as any).__player.clock.playing)).toBe(true);
 });
 
-test("portrait phones receive an orientation notice", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("portrait learners can start by keyboard and review five seconds at a time", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
   await page.goto("/?arrival");
-  const message = page.locator(".xv-portrait-message");
-  await expect(message).toBeVisible();
-  await expect(message).toContainText("Rotate your phone to landscape");
-  const messageBox = (await message.boundingBox())!;
-  const playerBox = (await page.locator(".xv-player").boundingBox())!;
-  expect(messageBox).toEqual(playerBox);
+  const start = page.getByRole("button", { name: "학습 시작" });
+  await expect(start).toBeEnabled();
+  await page.keyboard.press("Tab");
+  await expect(start).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".xv-start-screen")).toHaveCount(0);
+  await page.getByRole("button", { name: "일시정지", exact: true }).click();
+  await page.getByRole("button", { name: "5초 앞으로" }).click();
+  await expect.poll(() => page.evaluate(() => window.__player.clock.t)).toBeGreaterThanOrEqual(5);
+  await page.getByRole("button", { name: "5초 뒤로" }).click();
+  await expect.poll(() => page.evaluate(() => window.__player.clock.t)).toBeLessThan(2);
+  await expect(page.getByRole("button", { name: "재생", exact: true })).toBeVisible();
 });
 
-test("phone landscape shows the lesson instead of the portrait message", async ({ page }) => {
+test("phone landscape shows the lesson introduction", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto("/?arrival");
-  await expect(page.locator(".xv-portrait-message")).toBeHidden();
   await expect(page.locator(".xv-start-screen")).toBeVisible();
 });

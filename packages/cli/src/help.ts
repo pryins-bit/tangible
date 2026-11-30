@@ -26,6 +26,7 @@ Commands:
   assistant-eval        Inspect or run lesson-assistant questions.
   assistant-eval-grade  Grade saved assistant evaluation results.
 
+For machine-readable help, scaffolding, scene references, and validation, run "pnpm --silent lesson help --json".
 Run "pnpm lesson help <command>" for the most common command options.
 Read README.md for the first-lesson walkthrough and DOCUMENTATION.md for the full guide.`;
 
@@ -36,7 +37,7 @@ Usage:
   pnpm lesson new <id> --lesson lessons/<id>
 
 The command creates lesson.yaml, script.md, scenes/scene.ts, and assets/.
-It refuses to overwrite an existing path and prints the next commands.`,
+It refuses to overwrite an existing path and prints the next commands. Add --json to return the generated file list.`,
   scene: `Preview the interactive scene without narration
 
 Usage:
@@ -50,13 +51,13 @@ Usage:
   pnpm lesson ref --lesson lessons/<id> [--scene <name>]
 
 Run this immediately before writing or translating formal cues.
-For multiple scenes, this prints every scene unless --scene selects one.`,
+For multiple scenes, this prints every scene unless --scene selects one. Add --json for structured output.`,
   check: `Validate a lesson without network or provider calls
 
 Usage:
   pnpm lesson check --lesson lessons/<id>
 
-This checks the runtime scene, script, formal cues, and assistant configuration.`,
+This checks the runtime scene, script, formal cues, and assistant configuration. Add --json for structured diagnostics.`,
   preview: `Build, serve, and watch a complete lesson
 
 Usage:

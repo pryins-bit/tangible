@@ -1,22 +1,29 @@
 // `lesson new <id>` — scaffold the technical lesson files.
 
-import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 
 export interface ScaffoldOptions {
   dir?: string; // target directory (default: <cwd>/<id>)
+  quiet?: boolean;
 }
 
-export async function scaffold(id: string, opts: ScaffoldOptions = {}): Promise<void> {
+export async function scaffold(id: string, opts: ScaffoldOptions = {}) {
   const dir = opts.dir ?? join(process.cwd(), id);
-  if (existsSync(dir)) throw new Error(`lesson new refuses to overwrite existing path "${dir}"`);
-  await mkdir(join(dir, "assets"), { recursive: true });
-  await mkdir(join(dir, "scenes"), { recursive: true });
+  await mkdir(dirname(dir), { recursive: true });
+  try {
+    await mkdir(dir);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") throw new Error(`lesson new refuses to overwrite existing path "${dir}"`);
+    throw error;
+  }
+  await mkdir(join(dir, "assets"));
+  await mkdir(join(dir, "scenes"));
 
-  await writeFile(join(dir, "lesson.yaml"), MANIFEST(id));
-  await writeFile(join(dir, "scenes", "scene.ts"), SCENE);
-  await writeFile(join(dir, "script.md"), SCRIPT);
+  const files = { "lesson.yaml": MANIFEST(id), "scenes/scene.ts": SCENE, "script.md": SCRIPT };
+  for (const [path, content] of Object.entries(files)) await writeFile(join(dir, path), content);
+  const result = { lessonId: id, directory: dir, files: Object.keys(files) };
+  if (opts.quiet) return result;
   const local = relative(process.cwd(), dir);
   const shown = local && !local.startsWith("..") ? local : dir;
   const lessonArg = /\s/.test(shown) ? JSON.stringify(shown) : shown;
@@ -28,6 +35,7 @@ Start with the interactive scene:
 Then validate and preview the complete lesson:
   pnpm lesson check --lesson ${lessonArg}
   pnpm lesson preview --offline --lesson ${lessonArg}`);
+  return result;
 }
 
 const MANIFEST = (id: string) => `id: ${JSON.stringify(id)}
@@ -62,7 +70,6 @@ export const scene: SceneModule = {
     root.className = "starter-scene";
     root.innerHTML = \`
       <div class="starter-copy">
-        <p class="starter-kicker">A working Tangible scene</p>
         <h1>One value, one visible result</h1>
         <p id="starter-explanation">Move the slider. The bar and number share the same lesson parameter.</p>
         <label for="starter-amount">Amount</label>
@@ -112,7 +119,6 @@ const STARTER_CSS = \`
   pointer-events: auto;
 }
 .starter-copy { width: min(560px, 100%); }
-.starter-kicker { margin: 0 0 8px; color: #176b87; font-size: 13px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
 .starter-scene h1 { margin: 0; font-size: clamp(24px, 4vw, 42px); line-height: 1.05; }
 .starter-scene p { max-width: 52ch; line-height: 1.45; }
 .starter-scene label { display: block; margin-top: clamp(18px, 4vh, 36px); font-weight: 700; }

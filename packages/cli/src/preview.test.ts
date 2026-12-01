@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { once } from "node:events";
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdtemp, rename, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { preview } from "./preview.js";
@@ -23,6 +23,56 @@ describe("preview networking", () => {
     await once(server, "listening");
 
     expect((server.address() as AddressInfo).address).toBe("127.0.0.1");
+  });
+
+  it("rebuilds when an optional reading source appears or is atomically replaced", async () => {
+    const siteDir = await mkdtemp(join(tmpdir(), "tangible-reading-preview-"));
+    const source = join(siteDir, "reading.json");
+    let version = 0;
+    server = preview({
+      siteDir, watchPaths: [source], port: 0,
+      rebuild: async () => { version++; },
+    });
+    await once(server, "listening");
+    await writeFile(source, "{}");
+    await eventually(async () => String(version), "1");
+    const replacement = join(siteDir, "new-reading.json");
+    await writeFile(replacement, "{}");
+    await rename(replacement, source);
+    await eventually(async () => String(version), "2");
+  });
+
+  it("queues a figure edit discovered while the previous build is still writing outputs", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "tangible-preview-figure-"));
+    const source = join(dir, "reading.json");
+    const figure = join(dir, "diagram.svg");
+    await writeFile(source, "{}");
+    let builds = 0;
+    let inFlight = 0;
+    let overlap = false;
+    let finishFirst!: () => void;
+    const first = new Promise<void>((resolve) => { finishFirst = resolve; });
+    server = preview({
+      siteDir: dir, watchPaths: [source], port: 0,
+      rebuild: async (watchInputs) => {
+        builds++;
+        if (++inFlight > 1) overlap = true;
+        watchInputs([source, figure]);
+        if (builds === 1) await first;
+        inFlight--;
+      },
+    });
+    await once(server, "listening");
+    try {
+      await writeFile(source, "changed");
+      await eventually(async () => String(builds), "1");
+      await writeFile(figure, "updated image");
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    } finally {
+      finishFirst();
+    }
+    await eventually(async () => String(builds), "2");
+    expect(overlap).toBe(false);
   });
 
   it("shows an initial build error and recovers after the source is fixed", async () => {

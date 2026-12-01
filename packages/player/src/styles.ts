@@ -1,6 +1,7 @@
 // Base player styles (layer stacking + chrome), exported as a string so a lesson
 // page or the preview server can inject them without a separate CSS asset.
 
+import { DISPLAY_SETTINGS_CSS } from "./display-settings-styles.js";
 import { STUDY_LAYOUT_CSS } from "./study-layouts-styles.js";
 
 export const PLAYER_CSS = `
@@ -108,4 +109,5 @@ export const PLAYER_CSS = `
 }
 .xv-export *, .xv-export *::before, .xv-export *::after { transition: none !important; animation: none !important; }
 ${STUDY_LAYOUT_CSS}
+${DISPLAY_SETTINGS_CSS}
 `;

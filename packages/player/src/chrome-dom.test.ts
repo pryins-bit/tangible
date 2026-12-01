@@ -86,6 +86,49 @@ describe("Chrome scrubber", () => {
     expect(chrome.el.querySelector("a")).toBeNull();
   });
 
+  it("pauses at actual cue starts by keyboard and touch, and restores five-second navigation", () => {
+    const media = new FakeMedia();
+    media.play();
+    const chrome = new Chrome(new AudioClock(media), tracks, { cueStarts: [0, 2.345, 2.345, 7.2] });
+    const unbind = chrome.bindKeys(chrome.el);
+    const next = chrome.el.querySelector<HTMLButtonElement>(".xv-forward")!;
+    const previous = chrome.el.querySelector<HTMLButtonElement>(".xv-back")!;
+    const right = () => next.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    chrome.setStepNavigation(true);
+    expect(media.paused).toBe(true);
+    expect(next.ariaLabel).toBe("다음 설명");
+    expect(chrome.el.querySelector(".xv-captions-toggle")?.getAttribute("aria-pressed")).toBe("true");
+    right();
+    expect(media.currentTime).toBe(2.35);
+    media.play();
+    next.click();
+    expect(media.currentTime).toBe(7.2);
+    expect(media.paused).toBe(true);
+    right();
+    expect(media.currentTime).toBe(7.2);
+    previous.click();
+    expect(media.currentTime).toBe(2.35);
+    chrome.setStepNavigation(false);
+    next.click();
+    expect(media.currentTime).toBe(7.35);
+    unbind();
+  });
+
+  it("uses chapters or checkpoints when a lesson has no narration cues", () => {
+    const media = new FakeMedia();
+    for (const fallback of [{ chapters: [{ t: 3, title: "A" }], pauses: [] }, { chapters: [], pauses: [{ t: 3, id: "a", prompt: "" }] }]) {
+      media.currentTime = 0;
+      const chrome = new Chrome(new AudioClock(media), { ...tracks, ...fallback });
+      chrome.setStepNavigation(true);
+      chrome.el.querySelector<HTMLButtonElement>(".xv-forward")!.click();
+      expect(media.currentTime).toBe(3);
+    }
+    const empty = new Chrome(new AudioClock(media), tracks);
+    empty.setStepNavigation(true);
+    expect(empty.hasSteps).toBe(false);
+    expect(empty.usesStepNavigation).toBe(false);
+  });
+
   it("does not trigger playback shortcuts while the learner types a question", () => {
     const media = new FakeMedia();
     const chrome = new Chrome(new AudioClock(media), tracks);

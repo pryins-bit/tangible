@@ -17,6 +17,7 @@ covered in [CONTRIBUTING.md](./CONTRIBUTING.md).
 - [Choose and configure narration](#choose-and-configure-narration)
 - [Review and tune the lesson](#review-and-tune-the-lesson)
 - [Add a lesson assistant](#add-a-lesson-assistant)
+- [Export a reading edition](#export-a-reading-edition)
 - [Export a video](#export-a-video)
 - [Deploy to Hugging Face Spaces](#deploy-to-hugging-face-spaces)
 - [Appendix: command and format reference](#appendix-command-and-format-reference)
@@ -290,6 +291,20 @@ caption text for a hide-and-reveal exercise. Review notes take a timestamp
 when the learner starts typing. Learners can seek back to saved notes in the
 same browser and lesson. When local storage is unavailable the notes panel
 displays the storage status and keeps notes for the current visit.
+
+After starting the lesson, open **화면 설정** to adjust reading text size
+(1×, 1.25×, or 1.5×), palette (default, paper, or night), the accent color,
+and whether the study panel appears before or after the scene. The player
+adjusts the accent's brightness for legibility. Its reading controls,
+captions, and board follow the text-size setting. A lesson that draws text
+inside its own canvas supplies its own scaling. Display preferences are
+shared across lessons on the same origin in this browser. **기본값 복원**
+restores display defaults and preserves lesson notes.
+
+**이동 단위** defaults to five seconds. Choosing **설명 단위** pauses playback
+and turns captions on. The previous/next controls and arrow keys move to a
+caption boundary and pause there. Lessons without captions use chapter
+markers, falling back to checkpoints. Press play to continue playing.
 
 The exact file format and scene exports are described in
 [the reference](#lesson-files-and-manifest).
@@ -1304,6 +1319,77 @@ Before release, confirm that:
 - browser assets contain no credentials; and
 - rate limits and structured server logs behave correctly.
 
+## Export a reading edition
+
+Use the interactive player to move a point or seek through a demonstration.
+For a lesson you want to annotate, publish as text, or read away from a screen
+that supports dragging, export the authored material as a reading edition.
+The text comes from the lesson script. Illustrations come from local files
+selected by the author. Browser notes, scene interactions, and the learner's
+display preferences stay in the player.
+
+```bash
+pnpm lesson export --lesson lessons/circle-symmetry-ko --format epub
+pnpm lesson export --lesson lessons/circle-symmetry-ko --format html
+pnpm lesson export --lesson lessons/circle-symmetry-ko --format wiki
+pnpm lesson export --lesson lessons/circle-symmetry-ko --format mdx
+```
+
+| Format | Default file under `<lesson>/build/reading/` | How to use it |
+|---|---|---|
+| `epub` | `<id>.epub` | Transfer the file to an EPUB reader. Use its table of contents and adjust type size and margins in the reader. Text reflows to the available page width. |
+| `html` | `<id>.html` | Open the self-contained HTML file in a browser. |
+| `wiki` | `<id>.md` | Import or copy the Markdown and its adjacent figure directory into a Markdown-compatible wiki. |
+| `mdx` | `<id>.mdx` | Copy the document and its adjacent figure directory into an MDX-enabled site. Preview it with the site's own renderer. |
+
+Use `--out <path>` to choose the output file. Direct export uses local
+lesson sources and requires no narration build or provider credentials. A full
+`lesson preview` or `lesson build --bundle` also includes reading files in
+`build/site/reading/`. On the bundled lesson's start screen, **글로 읽기**
+opens the HTML edition. **읽기 자료** links to the HTML, EPUB, and a ZIP for
+each editable text format. Extract the ZIP with its directory structure
+intact so relative image links still resolve.
+
+The editable outputs put images in `reading-assets/`. Wiki Markdown uses
+fenced `math` blocks. The host wiki's renderer determines how those blocks
+appear. The MDX edition includes MathML for equations.
+
+### Add an illustration to a chapter
+
+Put the image beneath the lesson's `assets/` and create an optional
+`reading.json` next to `script.md`. Each figure identifies its chapter by
+the title inside `@chapter(...)`. Give the image alternative text that
+describes the relationship a learner should notice. A caption can provide
+the conclusion. For example:
+
+```json
+{
+  "figures": [
+    {
+      "chapter": "150°로 비추기",
+      "src": "assets/reading/mirror-at-150.svg",
+      "alt": "The hollow 30° point and filled 150° point share a horizontal guide.",
+      "caption": "Reflection in the vertical axis preserves the height of ½."
+    }
+  ]
+}
+```
+
+Supported figure types are static SVG, PNG, and JPEG. Use a lesson-relative
+path and a chapter title that matches exactly once. A missing figure, an
+ambiguous chapter title, or missing alternative text stops the export.
+The optional `language` field in `reading.json` accepts a BCP 47 tag such
+as `ko` or `ja`. The exporter also accepts `language` or `lang` in script
+front matter. An explicit language is particularly useful for multilingual
+lessons.
+
+Each reading format can also export a text-only lesson. To review an
+illustrated lesson for a small monochrome reader, enlarge the text and check
+that the key distinction is still visible through shape, line style, or
+labels. In the Korean example, the 120° point is a circle and the 240° point
+is a diamond. The points remain distinguishable in grayscale.
+[Complete example with Korean descriptions](./lessons/circle-symmetry-ko/reading.json)
+
 ## Export a video
 
 `lesson video` turns a built lesson into an MP4 that plays anywhere, for sharing
@@ -1630,9 +1716,12 @@ pnpm --silent lesson help --json
 pnpm --silent lesson new my-lesson --lesson lessons/my-lesson --json
 pnpm --silent lesson ref --lesson lessons/unit-circle --scene circle --json
 pnpm --silent lesson check --lesson lessons/my-lesson --json
+pnpm --silent lesson export --lesson lessons/circle-symmetry-ko --format epub --json
 ```
 
 The response contains `version` (currently `1`), `command`, and `ok`.
+`export` returns `format`, the absolute output `file`, and an `assets`
+array of absolute paths to separately written images.
 `help` lists supported commands and exit codes. A successful `new` returns
 `lessonId`, the absolute `directory`, and relative `files`. An existing
 destination produces an error. A `ref` response identifies the initial
@@ -1714,6 +1803,7 @@ visitor's browser.
 | `preview` | Rebuild changed files and serve the complete lesson locally. |
 | `build` | Compile narration, captions, and animation tracks into `build/lesson/`. |
 | `build --bundle` | Also create the deployable site in `build/site/`. |
+| `export --format <format>` | Generate an EPUB, HTML, wiki Markdown, or MDX reading edition from lesson sources. Use `--out <file>` to choose a destination. |
 | `state --at <t>` | Print the computed scene state at a lesson time in seconds. |
 | `frame --at <t> -o <file>` | Render a PNG of the built lesson at a chosen time. |
 | `serve` | Serve an existing bundle without rebuilding or watching source files. |
@@ -1731,6 +1821,8 @@ visitor's browser.
 - `--offline` uses local Supertonic narration and the local assistant substitute.
 - `--silent` uses deterministic silent narration and the local assistant substitute.
 - `--bundle` asks `build` to create the deployable site.
+- `export --format` selects the reading format. The default destination is
+  under `build/reading/` in the lesson directory.
 - `deploy --create` creates the configured Space privately before the first deployment.
 - `deploy --dry-run` performs local release checks and builds without contacting Hugging Face.
 - `deploy --prepare --space <namespace/name>` records the target and prepares

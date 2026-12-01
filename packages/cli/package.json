@@ -15,13 +15,19 @@
     }
   },
   "dependencies": {
-    "@tangible/core": "workspace:*",
     "@tangible/compiler": "workspace:*",
-    "@tangible/tts": "workspace:*",
-    "@tangible/player": "workspace:*",
+    "@tangible/core": "workspace:*",
     "@tangible/ingredients": "workspace:*",
+    "@tangible/player": "workspace:*",
+    "@tangible/tts": "workspace:*",
     "esbuild": "^0.28.2",
+    "fflate": "^0.8.3",
+    "katex": "^0.16.11",
     "playwright": "^1.49.1",
+    "saxes": "^6.0.0",
     "yaml": "^2.6.1"
+  },
+  "devDependencies": {
+    "@types/katex": "^0.16.7"
   }
 }

@@ -15,6 +15,7 @@ import { loadScene, loadLessonScenes } from "./scene-loader.js";
 import { loadManifest, loadSceneManifest, sceneFile, type Manifest } from "./manifest.js";
 import { checkLesson, lessonReference } from "./authoring.js";
 import { runAuthoringJson } from "./authoring-json.js";
+import { exportReading } from "./reading-export.js";
 import { refSheet } from "./ref.js";
 import { scaffold } from "./scaffold.js";
 import { bundleSite } from "./bundle.js";
@@ -70,6 +71,11 @@ async function main() {
     case "frame":
       await cmdFrame(flags);
       return;
+    case "export": {
+      const result = await exportReading(flags.lesson ?? process.cwd(), flags.format, flags.out);
+      console.error(`exported ${result.format} → ${result.file}`);
+      return;
+    }
     case "video":
       await cmdVideo(flags);
       return;
@@ -217,12 +223,13 @@ async function cmdPreview(flags: Flags): Promise<void> {
   const lessonDir = flags.lesson ?? process.cwd();
   let manifest = await loadManifest(lessonDir);
   let watchPaths = [
+    join(lessonDir, "reading.json"),
     ...Object.values(manifest.scenes ?? { default: manifest.scene }).map((path) => join(lessonDir, path)),
     join(lessonDir, "lesson.yaml"),
     join(lessonDir, "script.md"),
     ...(manifest.assistant ? [join(lessonDir, manifest.assistant.context)] : []),
   ];
-  const rebuild = async () => {
+  const rebuild = async (watchInputs?: (paths: string[]) => void) => {
     try {
       manifest = await loadManifest(lessonDir);
       const scene = await loadLessonScenes(lessonDir, manifest);
@@ -232,6 +239,7 @@ async function cmdPreview(flags: Flags): Promise<void> {
       await bundleSite(lessonDir, manifest, undefined, (inputs) => {
         watchPaths = [...inputs, join(lessonDir, "lesson.yaml"), join(lessonDir, "script.md"),
           ...(manifest.assistant ? [join(lessonDir, manifest.assistant.context)] : [])];
+        watchInputs?.(watchPaths);
       });
       return watchPaths;
     } catch (error) {
@@ -438,6 +446,7 @@ interface Flags {
   help?: boolean;
   lesson?: string;
   input?: string;
+  format?: string;
   at?: string;
   offline?: boolean;
   silent?: boolean;
@@ -470,6 +479,7 @@ function parseFlags(args: string[]): Flags {
     if (args[i] === "--help" || args[i] === "-h") f.help = true;
     else if (args[i] === "--at") f.at = args[++i];
     else if (args[i] === "--lesson") f.lesson = resolvePath(args[++i]!);
+    else if (args[i] === "--format") f.format = args[++i];
     else if (args[i] === "--input") f.input = resolvePath(args[++i]!);
     else if (args[i] === "--offline") f.offline = true;
     else if (args[i] === "--silent") f.silent = true;

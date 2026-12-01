@@ -4,11 +4,9 @@
 
 ## 수업 하나를 열어 다섯 화면으로 공부하기
 
-이 저장소의 루트에서 아래 명령을 실행한다. Node.js 22 이상과 pnpm이 필요하다. 실행 뒤 터미널이 알려 주는 주소를 연다.
+처음 받는다면 [설치 명령](../README.md#requirements-and-installation)으로 한국어 수업이 포함된 버전을 연다. 이후 저장소 루트에서 아래 명령을 실행하고 터미널이 알려 주는 주소를 연다.
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm build
 pnpm lesson preview --silent --lesson lessons/circle-symmetry-ko
 ```
 
@@ -24,9 +22,47 @@ pnpm lesson preview --silent --lesson lessons/circle-symmetry-ko
 
 세로 화면에서는 장면 아래로 내려가 판서, 자막, 재생 조작을 확인한다. **5초 뒤로**를 눌러 짧은 구간을 반복한다. 노트는 이 기기의 브라우저에 레슨별로 남는다. 브라우저가 저장을 차단하면 현재 수업을 열어 둔 동안만 읽을 수 있다. 로컬 서버는 터미널에서 `Ctrl+C`로 종료한다. [한국어 수업 대본](../lessons/circle-symmetry-ko/script.md)
 
-아래 화면은 원과 코사인 그래프를 연결하는 기존 영어 예제다. 같은 다섯 보기를 `pnpm lesson preview --silent --lesson lessons/unit-circle`로 열 수 있다. [영어 예제 대본](../lessons/unit-circle/script.md)
+아래 그림은 화면 설정이 추가되기 전, 기존 영어 예제에서 촬영한 다섯 보기다. `pnpm lesson preview --silent --lesson lessons/unit-circle`로 원과 코사인 그래프를 연결하는 수업을 열 수 있다. [영어 예제 대본](../lessons/unit-circle/script.md)
 
 ![단위원 수업을 세로 화면으로 열어 본 다섯 가지 학습 보기](./study-layouts.webp)
+
+## 글자 크기·색·배치를 직접 고르기
+
+**학습 시작 → 화면 설정**에서 한 항목씩 바꿔 바로 읽어 본다. 긴 문장을 읽을 때는 **대본 읽기**를 먼저 열고 **읽기 먼저**를 선택한다. 같은 문장을 다시 보고 점의 위치를 확인하려면 **장면 먼저**로 돌아온다.
+
+| 원하는 변화 | 조작 |
+|---|---|
+| 자막이나 수식 키우기 | **글자 크기**에서 기본·크게·아주 크게 중 고른다. 장면의 작은 글씨는 해당 수업이 글자 크기 설정을 지원하는지도 확인한다. |
+| 배경과 강조색 고르기 | **화면 색상**에서 기본·종이·야간을 비교하고 **강조색**을 바꾼다. |
+| 장면과 읽기 패널의 순서 바꾸기 | **읽기 순서**에서 장면 먼저·읽기 먼저를 전환한다. 재생 위치가 유지된다. |
+| 문장 하나씩 멈춰 보기 | **이동 단위 → 설명 단위**를 고르면 재생이 멈추고 자막이 켜진다. **이전 설명·다음 설명**이나 ←·→ 키로 문장을 옮긴다. 자막이 없으면 챕터를, 챕터도 없으면 중간 확인 지점을 사용한다. **재생**을 누르면 이어서 진행한다. |
+| 원래 모습으로 돌리기 | **기본값 복원**을 누른다. 저장한 복습 노트는 계속 읽을 수 있다. |
+
+화면 설정은 같은 사이트의 다른 수업에도 적용되며 현재 브라우저에 저장된다. 저장을 차단한 브라우저에서는 페이지를 닫기 전까지 적용된다. 노트는 수업별로 따로 저장된다.
+
+## 전자책·위키·MDX로 이어 읽기
+
+수업의 첫 화면에서 **글로 읽기**를 누르면 HTML 읽기 문서가 열린다. 플레이어의 **읽기 자료**에서도 용도에 맞는 형식을 고를 수 있다. EPUB에는 대본과 탐구 질문, 저자가 준비한 정지 그림이 들어간다. 점을 끌거나 재생 시점을 바꾸는 실험은 웹 수업에서 한다.
+
+| 읽을 곳 | 가져갈 자료 | 열거나 옮기는 방법 |
+|---|---|---|
+| 흑백 전자책 단말 | EPUB 한 파일 | 단말의 파일 전송 기능이나 USB로 `.epub` 파일을 옮긴 뒤 EPUB 뷰어에서 연다. 목차에서 **150°로 비추기**를 고르고 글자를 키운다. 빈 원과 검은 점이 같은 수평선 위에 있는지 확인한다. 글자 크기와 여백은 단말 뷰어에서 고른다. |
+| 오프라인 브라우저 | HTML 한 파일 | 내려받은 `.html`을 브라우저로 연다. 글과 그림이 한 파일에 들어 있다. |
+| Markdown 위키·개인 노트 | 위키 원본 ZIP | 압축을 풀어 `.md` 파일과 그림 폴더를 함께 옮긴다. 상대 경로를 유지하고 첫 그림이 열리는지 확인한다. |
+| MDX 문서 사이트 | MDX 원본 ZIP | 압축을 풀어 `.mdx` 파일과 그림 폴더를 MDX를 지원하는 프로젝트에 넣고 미리보기로 확인한다. |
+
+로컬 소스에서 직접 변환하려면 저장소 루트에서 필요한 명령 하나를 실행한다. 별도 음성 합성이나 API 키가 필요하지 않다.
+
+```bash
+pnpm lesson export --lesson lessons/circle-symmetry-ko --format epub
+pnpm lesson export --lesson lessons/circle-symmetry-ko --format html
+pnpm lesson export --lesson lessons/circle-symmetry-ko --format wiki
+pnpm lesson export --lesson lessons/circle-symmetry-ko --format mdx
+```
+
+결과는 `lessons/circle-symmetry-ko/build/reading/`에 생긴다. EPUB 파일 이름은 `circle-symmetry-ko.epub`이다. 직접 내보낸 Markdown과 MDX를 옮길 때는 같은 폴더의 `reading-assets/`도 가져간다. 원하는 파일 경로는 `--out`으로 정한다. 수업 파일로 생성한 읽기본은 브라우저에 저장한 노트, 재생 위치, 개인 화면 설정을 가져오지 않는다.
+
+내 수업에 그림을 싣고 싶다면 단원별로 무엇을 구별해야 하는지 먼저 정한다. 한국어 예제는 60°의 기준점을 빈 원, 120°를 검은 원, 240°를 마름모로 표현한다. `reading.json`에 같은 철자의 챕터 제목과 그림 경로, 대체 텍스트를 넣으면 네 읽기 형식에서 같은 그림을 사용한다. [한국어 예제의 그림 목록](../lessons/circle-symmetry-ko/reading.json) · [그림 형식과 출력 참조](../DOCUMENTATION.md#export-a-reading-edition)
 
 ## 내 수업을 만드는 순서
 
@@ -61,7 +97,7 @@ pnpm lesson scene --lesson lessons/my-parabola
 
 ## AI와 CLI로 오류 찾기
 
-저장소 루트에서 `pnpm --silent lesson help --json`을 실행하면 자동화용 명령 정보를 읽을 수 있다. `new`, `ref`, `check`도 마지막에 `--json`을 받는다. 앞의 `pnpm --silent`는 패키지 실행 배너를 숨겨 표준 출력에서 JSON 한 개를 읽게 한다. `lesson build --silent`의 뒤쪽 옵션은 무음 오디오를 뜻한다.
+저장소 루트에서 `pnpm --silent lesson help --json`을 실행하면 자동화용 명령 정보를 읽을 수 있다. `new`, `ref`, `check`, `export`도 마지막에 `--json`을 받는다. 내보내기 결과의 `file`과 `assets`에 본문·그림의 절대 경로가 나온다. 앞의 `pnpm --silent`는 패키지 실행 배너를 숨겨 표준 출력에서 JSON 한 개를 읽게 한다. `lesson build --silent`의 뒤쪽 옵션은 무음 오디오를 뜻한다.
 
 ```bash
 pnpm --silent lesson check --lesson lessons/my-parabola --json

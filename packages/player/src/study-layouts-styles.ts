@@ -1,5 +1,7 @@
 // A separate reading surface keeps scene coordinates and the audio transport stable.
 export const STUDY_LAYOUT_CSS = `
+.xv-start-read { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 5px; color: #d4ebff; text-underline-offset: .16em; font: 650 15px/1.5 system-ui, sans-serif; }
+.xv-start-read:focus-visible { outline: 3px solid #91caff; outline-offset: -2px; }
 .xv-study {
   --study-ink: #1d2936;
   --study-muted: #526474;

@@ -47,24 +47,26 @@ export const scene = {
     await waitForServer(child);
     await page.goto(`http://127.0.0.1:${port}`);
     await expect(page.locator("canvas")).toBeVisible();
-    await expect(page.locator("audio, .xv-chrome, .xv-board, .xv-captions")).toHaveCount(0);
-    await expect.poll(() => sceneValue(page)).toBe(1);
+    await expect(page.locator("audio, .xv-chrome, .xv-board, .xv-captions, .xv-reading-links, .xv-start-read")).toHaveCount(0);
+    expect((await page.request.get(`http://127.0.0.1:${port}/reading/lesson.html`)).status()).toBe(404);
+    await waitForSceneValue(page, 1);
 
     await page.locator("canvas").click({ position: { x: 200, y: 100 } });
-    await expect.poll(() => sceneValue(page)).toBe(2);
+    await waitForSceneValue(page, 2);
 
     writeFileSync(helper, "export const INITIAL = 4;\n");
-    await expect.poll(() => sceneValue(page), { timeout: 10_000 }).toBe(4);
+    await waitForSceneValue(page, 4);
   } finally {
     child.kill();
   }
 });
 
-async function sceneValue(page: Page): Promise<number> {
-  return page.evaluate(() => {
-    const preview = (window as unknown as { __scenePreview: { store: { plain: { theta: number } } } }).__scenePreview;
-    return preview.store.plain.theta;
-  });
+async function waitForSceneValue(page: Page, expected: number): Promise<void> {
+  // During a live reload the new document exists before its external scene script runs.
+  await page.waitForFunction((value) => {
+    const preview = (window as unknown as { __scenePreview?: { store: { plain: { theta: number } } } }).__scenePreview;
+    return preview?.store.plain.theta === value;
+  }, expected, { timeout: 10_000 });
 }
 
 async function freePort(): Promise<number> {

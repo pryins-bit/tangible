@@ -12,6 +12,7 @@ import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { brotliCompress, constants as zlibConstants, gzip } from "node:zlib";
 import type { Manifest } from "./manifest.js";
+import { bundleReadings } from "./reading-export.js";
 import type { AssistantLimits, LessonTracks } from "@tangible/core";
 
 const require = createRequire(import.meta.url);
@@ -23,10 +24,6 @@ const MIN_COMPRESSIBLE_BYTES = 1024;
 export async function bundleSite(lessonDir: string, manifest: Manifest, scenePath?: string, onInputs?: (paths: string[]) => void): Promise<string> {
   const outDir = join(lessonDir, "build", "site");
   await mkdir(outDir, { recursive: true });
-  for (const name of await readdir(outDir)) {
-    if (/^audio\.(wav|mp3|webm|m4a|ogg)$/.test(name) || /\.(?:br|gz)$/.test(name)) await unlink(join(outDir, name));
-  }
-
   const playerPath = require.resolve("@tangible/player");
   const corePath = require.resolve("@tangible/core");
   const katexCss = createRequire(playerPath).resolve("katex/dist/katex.min.css");
@@ -56,6 +53,9 @@ async function main() {
   ]);
   const assistant = HAS_ASSISTANT ? { context: assistantContext, startOpen: ASSISTANT_START_OPEN } : undefined;
   const style = document.createElement("style"); style.textContent = PLAYER_CSS; document.head.append(style);
+  const readingNav = document.querySelector(".xv-reading-links");
+  const params = new URLSearchParams(location.search);
+  if (params.has("export") || params.has("nochrome")) readingNav?.remove();
   const mount = document.getElementById("app");
   mount.replaceChildren();
   const player = new Player({
@@ -63,7 +63,7 @@ async function main() {
     ${sceneOptions},
     tracks,
     captionsVtt: vtt,
-    introduction: INTRODUCTION,
+    introduction: { ...INTRODUCTION, readUrl: document.querySelector(".xv-read-html")?.getAttribute("href") },
     audioLoader: async () => {
       const src = preferredAudioSource(tracks.audio.src);
       // Assistant-enabled releases use Tangible's own range-capable server, so
@@ -98,10 +98,17 @@ main().catch((error) => {
     logLevel: "silent",
     metafile: true,
   });
-  onInputs?.(Object.keys(result.metafile.inputs).map((path) => resolve(path)).filter((path) => {
+  const sceneInputs = Object.keys(result.metafile.inputs).map((path) => resolve(path)).filter((path) => {
     const local = relative(resolve(lessonDir), path);
     return local !== "" && !local.startsWith("..") && !isAbsolute(local) && existsSync(path);
-  }));
+  });
+  const readings = await bundleReadings(lessonDir, join(outDir, "reading"), {
+    interactiveHref: "../index.html",
+    onInputs: (paths) => onInputs?.([...sceneInputs, ...paths]),
+  });
+  for (const name of await readdir(outDir)) {
+    if (/^audio\.(wav|mp3|webm|m4a|ogg)$/.test(name) || /\.(?:br|gz)$/.test(name)) await unlink(join(outDir, name));
+  }
 
   const src = join(lessonDir, "build", "lesson");
   const tracks = JSON.parse(await readFile(join(src, "tracks.json"), "utf8")) as LessonTracks;
@@ -109,7 +116,7 @@ main().catch((error) => {
   if (existsSync(join(src, "assistant.json"))) await copyFile(join(src, "assistant.json"), join(outDir, "assistant.json"));
   await copyFile(katexCss, join(outDir, "katex.css"));
   await cp(join(dirname(katexCss), "fonts"), join(outDir, "fonts"), { recursive: true });
-  await writeFile(join(outDir, "index.html"), indexHtml(manifest));
+  await writeFile(join(outDir, "index.html"), indexHtml(manifest, readings));
   if (manifest.assistant) {
     await precompressSiteAssets(outDir);
     await bundleAssistantServer(outDir, manifest.assistant.limits);
@@ -162,7 +169,7 @@ export async function bundleAssistantServer(outDir: string, limits: AssistantLim
   );
 }
 
-function indexHtml(manifest: Manifest): string {
+function indexHtml(manifest: Manifest, readings: Awaited<ReturnType<typeof bundleReadings>>): string {
   const title = escapeHtml(manifest.title);
   return `<!doctype html>
 <html lang="ko">
@@ -174,6 +181,11 @@ function indexHtml(manifest: Manifest): string {
 <style>
 body { margin: 0; font-family: system-ui, sans-serif; background: #0b111a; }
 #app { width: 100%; }
+.xv-reading-links { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px 12px; padding: 6px 12px; background: #14212b; color: #fff; font: 14px/1.5 system-ui, sans-serif; }
+.xv-reading-title { margin: 0; padding: 16px; color: #fff; text-align: center; font-size: 1.5rem; }
+.xv-reading-links strong { margin-inline-end: 4px; }
+.xv-reading-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: #d4ebff; text-underline-offset: .16em; }
+.xv-reading-links a:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 .xv-bootstrap { display: grid; place-items: center; width: min(100%, 177.7778dvh); aspect-ratio: 16 / 9; margin-inline: auto; padding: clamp(14px, 3vw, 28px); box-sizing: border-box; background: radial-gradient(circle at 50% 35%, #263b52 0%, #111a27 70%); color: #fff; }
 .xv-bootstrap-content { width: min(560px, 100%); padding: clamp(22px, 3.5vw, 34px); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 20px; box-sizing: border-box; background: rgba(18, 27, 41, 0.84); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.38); }
 .xv-bootstrap h1 { margin: 0; font-size: clamp(26px, 4.2vw, 40px); line-height: 1.05; }
@@ -183,7 +195,14 @@ body { margin: 0; font-family: system-ui, sans-serif; background: #0b111a; }
 </head>
 <body>
 <div id="app"><div class="xv-bootstrap"><main class="xv-bootstrap-content"><h1>${title}</h1><p class="xv-bootstrap-status" role="status">학습 자료를 불러오는 중…</p></main></div></div>
-<noscript>이 학습 자료를 열려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+<noscript><style>.xv-bootstrap { display: none; }</style><h1 class="xv-reading-title">${title}</h1></noscript>
+<nav class="xv-reading-links" aria-label="읽기 자료">
+<strong>읽기 자료</strong>
+<a class="xv-read-html" href="./reading/${escapeHtml(readings.html)}">웹에서 읽기</a>
+<a href="./reading/${escapeHtml(readings.epub)}" download>EPUB 받기</a>
+<a href="./reading/${escapeHtml(readings.wiki)}" download>위키 원본 ZIP</a>
+<a href="./reading/${escapeHtml(readings.mdx)}" download>MDX 원본 ZIP</a>
+</nav>
 <script src="player.js"></script>
 </body>
 </html>

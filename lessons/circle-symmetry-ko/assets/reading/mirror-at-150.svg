@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 310" width="360" height="310" role="img" aria-labelledby="title desc">
+  <title id="title">30도 점을 세로축에 비춘 150도 점</title>
+  <desc id="desc">빈 원은 오른쪽 위의 30° 기준점이고 검은 점은 왼쪽 위의 150° 점이다. 두 점은 세로축에서 같은 거리만큼 떨어져 있으며 같은 수평 점선 위에 놓인다.</desc>
+  <rect width="360" height="310" fill="#fff"/>
+  <g fill="none" stroke="#111" stroke-width="2">
+    <circle cx="180" cy="165" r="112"/>
+    <path d="M27 165 H332 M325 160 L332 165 L325 170 M180 293 V26 M175 33 L180 26 L185 33"/>
+  </g>
+  <g>
+    <line x1="180" y1="165" x2="276.995" y2="109" stroke="#111" stroke-width="2.6"/>
+    <line x1="180" y1="165" x2="83.005" y2="109" stroke="#111" stroke-width="2.6"/>
+    <line x1="83.005" y1="109" x2="276.995" y2="109" stroke="#111" stroke-width="2.4" stroke-dasharray="7 5"/>
+    <circle cx="276.995" cy="109" r="6.5" fill="#fff" stroke="#111" stroke-width="2.5"/>
+    <circle cx="83.005" cy="109" r="6.5" fill="#111" stroke="#111" stroke-width="2.5"/>
+  </g>
+  <g fill="#111" font-family="sans-serif" font-size="20" font-weight="bold">
+    <text x="334" y="185">x</text>
+    <text x="191" y="31">y</text>
+    <text x="158" y="188">O</text>
+    <text x="287" y="101" text-anchor="start">30°</text>
+    <text x="73" y="101" text-anchor="end">150°</text>
+  </g>
+</svg>

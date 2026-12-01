@@ -3,7 +3,8 @@
 // this gives the fast authoring loop the plan calls for.)
 
 import { createServer, type Server, type ServerResponse } from "node:http";
-import { watch, type FSWatcher } from "node:fs";
+import { existsSync, watch, type FSWatcher } from "node:fs";
+import { basename, dirname, resolve } from "node:path";
 import { serveFromDir } from "./static-server.js";
 import type { AssistantApiHandler } from "./assistant-server.js";
 
@@ -12,7 +13,7 @@ const RELOAD_SNIPPET = `<script>new EventSource("/__reload").onmessage=()=>locat
 export interface PreviewOptions {
   siteDir: string;
   watchPaths: string[];
-  rebuild: () => Promise<void | string[]>;
+  rebuild: (watchInputs: (paths: string[]) => void) => Promise<void | string[]>;
   port?: number;
   host?: string;
   assistantApi?: AssistantApiHandler;
@@ -45,11 +46,19 @@ export function preview(opts: PreviewOptions): Server {
   });
   let timer: NodeJS.Timeout | undefined;
   const watchers = new Map<string, FSWatcher>();
-  const onChange = () => {
-    clearTimeout(timer);
-    timer = setTimeout(async () => {
+  let names = new Map<string, Set<string>>();
+  let building = false;
+  let pending = false;
+  let closed = false;
+  const rebuild = async () => {
+    pending = true;
+    if (building) return;
+    building = true;
+    while (pending && !closed) {
+      pending = false;
       try {
-        const nextWatchPaths = await opts.rebuild();
+        // Subscribe before reading new assets, including inputs of a failed build.
+        const nextWatchPaths = await opts.rebuild(syncWatchers);
         if (nextWatchPaths) syncWatchers(nextWatchPaths);
         buildError = undefined;
         reload(clients);
@@ -59,23 +68,40 @@ export function preview(opts: PreviewOptions): Server {
         reload(clients);
         console.error(`rebuild failed:\n${buildError}`);
       }
-    }, 150);
+    }
+    building = false;
+  };
+  const onChange = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => void rebuild(), 150);
   };
 
   const syncWatchers = (paths: string[]) => {
-    const next = new Set(paths);
-    for (const [path, watcher] of watchers) {
-      if (next.has(path)) continue;
-      watcher.close();
-      watchers.delete(path);
+    if (closed) return;
+    const next = new Map<string, Set<string>>();
+    for (const path of paths) {
+      // Observe creation and atomic replacement as well as ordinary edits.
+      let target = resolve(path);
+      while (!existsSync(dirname(target))) target = dirname(target);
+      const dir = dirname(target);
+      if (!next.has(dir)) next.set(dir, new Set());
+      next.get(dir)!.add(basename(target));
     }
-    for (const path of next) {
-      if (!watchers.has(path)) watchers.set(path, watch(path, onChange));
+    names = next;
+    for (const [dir, watcher] of watchers) {
+      if (!next.has(dir)) { watcher.close(); watchers.delete(dir); }
+    }
+    for (const dir of next.keys()) {
+      if (watchers.has(dir)) continue;
+      watchers.set(dir, watch(dir, (_event, changed) => {
+        if (changed === null || names.get(dir)?.has(changed)) onChange();
+      }));
     }
   };
 
   syncWatchers(opts.watchPaths);
   server.on("close", () => {
+    closed = true;
     clearTimeout(timer);
     for (const watcher of watchers.values()) watcher.close();
     watchers.clear();

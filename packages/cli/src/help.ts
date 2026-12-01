@@ -19,6 +19,7 @@ Commands:
   preview               Build, serve, and watch a complete lesson.
   build                 Compile the lesson; add --bundle for a site.
   state                 Inspect the computed state at a lesson time.
+  export                Export an EPUB, MDX, Markdown wiki page, or offline HTML.
   frame                 Render a PNG at a lesson time.
   video                 Export the lesson as an MP4 video.
   serve                 Serve an existing lesson bundle.
@@ -81,6 +82,15 @@ Usage:
 Usage:
   pnpm lesson state --at <seconds> --lesson lessons/<id>
   pnpm lesson state --at <seconds> --drag <param>=<value> --lesson lessons/<id>`,
+  export: `Export a reading edition directly from the lesson source
+
+Usage:
+  pnpm lesson export --lesson lessons/<id> --format epub|mdx|wiki|html [-o <file>]
+
+The default destination is build/reading/ inside the lesson. MDX and Markdown
+use a sibling reading-assets/ folder for figures. EPUB and HTML are single-file
+editions. Optional reading.json supplies chapter figures and language. No audio
+or browser build is required. Add --json for output file and asset paths.`,
   frame: `Render a lesson frame as PNG
 
 Usage:

@@ -10,6 +10,8 @@ const TYPES: Record<string, string> = {
   ".html": "text/html",
   ".js": "text/javascript",
   ".json": "application/json",
+  ".epub": "application/epub+zip",
+  ".zip": "application/zip",
   ".css": "text/css",
   ".vtt": "text/vtt",
   ".wav": "audio/wav",

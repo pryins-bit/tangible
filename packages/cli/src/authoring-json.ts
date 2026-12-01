@@ -3,12 +3,14 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { ParseError } from "@tangible/compiler";
 import { checkLesson, lessonReference } from "./authoring.js";
+import { exportReading } from "./reading-export.js";
 import { scaffold } from "./scaffold.js";
 
 const commands = {
   help: { usage: "help --json", description: "Discover the JSON authoring commands." },
   new: { usage: "new <id> [--lesson <dir>] --json", description: "Create a starter lesson and list its authored files." },
   ref: { usage: "ref [--lesson <dir>] [--scene <id>] --json", description: "Read the scene parameters and cue vocabulary." },
+  export: { usage: "export --format epub|mdx|wiki|html [--lesson <dir>] [-o <file>] --json", description: "Write a reading edition and list its files." },
   check: { usage: "check [--lesson <dir>] --json", description: "Validate the lesson locally and return diagnostics." },
 };
 
@@ -24,10 +26,13 @@ export async function runAuthoringJson(argv: string[]) {
         json: { type: "boolean" },
         lesson: { type: "string" },
         scene: { type: "string" },
+        format: { type: "string" },
+        out: { type: "string", short: "o" },
       },
     });
     if (values.scene !== undefined && (command !== "ref" || !values.scene.trim())) throw new Error("--scene requires ref and a scene id");
     if (values.lesson !== undefined && (command === "help" || !values.lesson.trim())) throw new Error("--lesson requires an authoring command and a directory");
+    if ((values.format !== undefined || values.out !== undefined) && command !== "export") throw new Error("--format and --out require export");
     if (command === "new") {
       const [id] = positionals;
       if (positionals.length !== 1 || !id?.trim()) throw new Error(`Usage: lesson ${commands.new.usage}`);
@@ -40,6 +45,7 @@ export async function runAuthoringJson(argv: string[]) {
     }
 
     const dir = resolve(values.lesson ?? ".");
+    if (command === "export") return { ...header, ok: true, ...await exportReading(dir, values.format, values.out) };
     if (command === "ref") {
       const { lessonId, initialScene, scenes } = await lessonReference(dir, values.scene);
       const references = scenes.map(({ id, file, info }) => ({

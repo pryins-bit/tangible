@@ -1,5 +1,6 @@
 export interface LessonIntroduction {
   title: string;
+  readUrl?: string;
 }
 
 export interface StartScreenActions {
@@ -48,6 +49,13 @@ export class StartScreen {
 
     controls.append(live, this.button);
     content.append(title, interactive, controls);
+    if (introduction.readUrl) {
+      const read = document.createElement("a");
+      read.className = "xv-start-read";
+      read.href = introduction.readUrl;
+      read.textContent = "글로 읽기";
+      content.append(read);
+    }
     this.el.append(content);
     this.setLoading();
   }

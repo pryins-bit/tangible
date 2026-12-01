@@ -13,6 +13,7 @@ import { Board } from "./board.js";
 import { Captions } from "./captions.js";
 import { PauseGate } from "./pause-gate.js";
 import { Chrome } from "./chrome.js";
+import { DisplaySettings } from "./display-settings.js";
 import { StudyLayouts } from "./study-layouts.js";
 import { parseDevParams } from "./url.js";
 import { AnswerTimeline, timeAnswerBeats } from "./answer-timeline.js";
@@ -150,6 +151,7 @@ export class Player {
     this.container.append(this.canvas, overlay, boardPanel, this.captions.el, this.pausePanel.el, this.audio);
     this.shell.append(this.container);
     opts.mount.append(this.shell);
+    const settings = opts.chrome !== false && !dev.nochrome && !dev.export ? new DisplaySettings(this.shell) : undefined;
     this.resize();
 
     this.host = this.createHost(opts.scene ?? opts.scenes[opts.initialScene]!);
@@ -162,8 +164,14 @@ export class Player {
     }, this.reconciler);
     this.interaction = this.createInteraction();
 
-    if (opts.chrome !== false && !dev.nochrome && !dev.export) {
-      this.chrome = new Chrome(this.clock, opts.tracks, { onCaptionsToggle: (on) => this.captions.setVisible(on) });
+    if (settings) {
+      this.chrome = new Chrome(this.clock, opts.tracks, {
+        onCaptionsToggle: (on) => this.captions.setVisible(on),
+        cueStarts: this.captions.startTimes,
+      });
+      settings.setStepNavigationAvailable(this.chrome.hasSteps);
+      this.chrome.setStepNavigation(settings.stepNavigation);
+      settings.onNavigationChange = (enabled) => this.chrome?.setStepNavigation(enabled);
       this.container.append(this.chrome.el);
       this.study = new StudyLayouts(this.clock, opts.tracks, opts.captionsVtt ?? "");
       this.study.el.hidden = Boolean(opts.introduction);
@@ -195,7 +203,10 @@ export class Player {
         if (hasPlayed) this.assistant?.setPauseEnabled(true);
       });
     }
-    if (this.study) this.shell.append(this.study.el);
+    if (this.study && settings) {
+      this.study.mountSettings(settings.toggle, settings.panel);
+      settings.attachStudy(this.study.el);
+    }
     if (dev.state) this.dumpState = true;
     if (dev.t !== undefined) {
       this.clock.seek(dev.t);
@@ -262,7 +273,7 @@ export class Player {
   private async beginLesson(): Promise<void> {
     if (!this.startScreen) return;
     this.startScreen.setStarting();
-    if (!(await withTimeout(this.clock.play(), AUDIO_START_TIMEOUT_MS))) {
+    if (!this.chrome?.usesStepNavigation && !(await withTimeout(this.clock.play(), AUDIO_START_TIMEOUT_MS))) {
       this.clock.pause();
       this.startScreen.setFailed("해설을 재생할 수 없습니다. 다시 시도하세요.", "start");
       return;
@@ -270,6 +281,7 @@ export class Player {
     this.startScreen.el.remove();
     this.startScreen = undefined;
     this.lockLessonControls(false);
+    if (this.chrome?.usesStepNavigation) this.assistant?.setPauseEnabled(true);
     if (this.study) this.study.el.hidden = false;
     if (this.chrome && !this.unbindKeys) this.unbindKeys = this.chrome.bindKeys();
   }

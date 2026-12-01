@@ -74,6 +74,10 @@ export class Captions {
     this.el.textContent = this.visible ? activeCue(this.cues, t) : "";
   }
 
+  get startTimes(): number[] {
+    return this.cues.map((cue) => cue.start);
+  }
+
   setVisible(on: boolean): void {
     this.visible = on;
     if (!on) this.el.textContent = "";

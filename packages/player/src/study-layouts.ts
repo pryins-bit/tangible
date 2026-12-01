@@ -144,6 +144,12 @@ export class StudyLayouts {
     this.update(clock.t);
   }
 
+  mountSettings(toggle: HTMLButtonElement, panel: HTMLElement): void {
+    const bar = this.el.querySelector(".xv-study-bar")!;
+    bar.append(toggle);
+    bar.after(panel);
+  }
+
   update(time: number): void {
     if (this.el.hidden) return;
     const chapter = positionAt(this.chapters, time);

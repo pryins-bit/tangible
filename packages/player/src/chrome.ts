@@ -26,6 +26,7 @@ export function tickFractions(tracks: LessonTracks): { chapters: number[]; pause
 
 export interface ChromeOptions {
   onCaptionsToggle?: (on: boolean) => void;
+  cueStarts?: number[];
 }
 
 export class Chrome {
@@ -36,6 +37,11 @@ export class Chrome {
   private captionsOn = false;
   private scrubbing = false;
   private scrubTimer?: ReturnType<typeof setTimeout>;
+  private steps: number[];
+  private stepNavigation = false;
+  private back: HTMLButtonElement;
+  private forward: HTMLButtonElement;
+  private captionsButton: HTMLButtonElement;
 
   constructor(
     private clock: AudioClock,
@@ -44,6 +50,10 @@ export class Chrome {
   ) {
     const doc = document;
     this.el = div("xv-chrome");
+    const starts = opts.cueStarts?.length ? opts.cueStarts : tracks.chapters.map((entry) => entry.t);
+    const positions = starts.length ? starts : tracks.pauses.map((pause) => pause.t);
+    // AudioClock rounds to 10 ms. Seek inside the new cue when VTT uses finer timestamps.
+    this.steps = [...new Set(positions.map((time) => Math.ceil(time * 100 - 1e-8) / 100))].sort((a, b) => a - b);
 
     this.playBtn = doc.createElement("button");
     this.playBtn.className = "xv-play";
@@ -82,6 +92,7 @@ export class Chrome {
     this.elapsed.textContent = "0:00 / 0:00";
 
     const captions = doc.createElement("button");
+    this.captionsButton = captions;
     captions.className = "xv-captions-toggle";
     captions.type = "button";
     captions.textContent = "자막";
@@ -107,28 +118,52 @@ export class Chrome {
       button.className = seconds < 0 ? "xv-back" : "xv-forward";
       button.textContent = seconds < 0 ? "−5초" : "+5초";
       button.setAttribute("aria-label", label);
-      button.onclick = () => this.seekBy(seconds);
+      button.onclick = () => this.navigate(seconds);
       return button;
     };
 
-    this.el.append(this.playBtn, seekButton(-5, "5초 뒤로"), seekButton(5, "5초 앞으로"), this.scrubber, this.elapsed, captions, full);
+    this.back = seekButton(-5, "5초 뒤로");
+    this.forward = seekButton(5, "5초 앞으로");
+    this.el.append(this.playBtn, this.back, this.forward, this.scrubber, this.elapsed, captions, full);
+  }
+
+  get hasSteps(): boolean { return this.steps.length > 0; }
+  get usesStepNavigation(): boolean { return this.stepNavigation; }
+
+  setStepNavigation(requested: boolean): void {
+    const enabled = requested && this.hasSteps;
+    if (this.stepNavigation === enabled) return;
+    this.stepNavigation = enabled;
+    this.back.textContent = enabled ? "이전" : "−5초";
+    this.forward.textContent = enabled ? "다음" : "+5초";
+    this.back.setAttribute("aria-label", enabled ? "이전 설명" : "5초 뒤로");
+    this.forward.setAttribute("aria-label", enabled ? "다음 설명" : "5초 앞으로");
+    if (enabled) {
+      if (this.clock.playing) this.clock.pause();
+      if (!this.captionsOn) this.captionsButton.click();
+    }
   }
 
   /** Global keyboard shortcuts; returns a disposer. */
   bindKeys(target: Window | HTMLElement = window): () => void {
     const onKey = (e: KeyboardEvent) => {
-      const source = e.target as HTMLElement | null;
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const source = e.target instanceof Element ? e.target : null;
       // A slider has no use for the space bar, and a learner who has just moved one
       // during a checkpoint expects it to resume. Its arrow keys still move the slider.
       const slider = source?.matches('input[type="range"]') ?? false;
-      if (!slider && source?.matches("input, textarea, select, button, [contenteditable=true]")) return;
+      const arrow = e.key === "ArrowRight" || e.key === "ArrowLeft";
+      const transportArrow = arrow && this.stepNavigation && source?.matches(".xv-back, .xv-forward, .xv-play");
+      if (!slider && !transportArrow && source?.closest("input, textarea, select, button, a, [contenteditable=true]")) return;
       if (e.key === " " || e.key === "k") {
         e.preventDefault();
         this.togglePlay();
       } else if (slider) return;
       else if (e.key === "f") this.toggleFullscreen();
-      else if (e.key === "ArrowRight") this.seekBy(5);
-      else if (e.key === "ArrowLeft") this.seekBy(-5);
+      else if (arrow) {
+        e.preventDefault();
+        this.navigate(e.key === "ArrowRight" ? 5 : -5);
+      }
     };
     (target as HTMLElement).addEventListener("keydown", onKey as EventListener);
     return () => (target as HTMLElement).removeEventListener("keydown", onKey as EventListener);
@@ -149,8 +184,24 @@ export class Chrome {
     }
   }
 
-  private seekBy(seconds: number): void {
-    this.clock.seek(Math.min(this.duration(), this.clock.t + seconds));
+  private navigate(seconds: number): void {
+    if (!this.stepNavigation) {
+      this.clock.seek(Math.min(this.duration(), this.clock.t + seconds));
+      return;
+    }
+    if (this.clock.playing) this.clock.pause();
+    const now = this.clock.t;
+    if (seconds > 0) {
+      const next = this.steps.find((time) => time > now);
+      if (next !== undefined) this.clock.seek(next);
+    } else {
+      let previous = 0;
+      for (const time of this.steps) {
+        if (time >= now) break;
+        previous = time;
+      }
+      this.clock.seek(previous);
+    }
   }
 
   private togglePlay(): void {

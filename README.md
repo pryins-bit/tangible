@@ -4,7 +4,7 @@
 
 Each lesson combines a scene that learners can manipulate with spoken explanation and synchronized visual changes. Lessons can also include an AI assistant that answers questions and demonstrates ideas directly in the scene, and they can be published as 🤗 Hugging Face Spaces.
 
-**한국어로 시작하기** · 단위원 위의 30°와 150°는 어느 좌표가 같을까요? 한국어 자막을 켜고 예측한 뒤 점을 움직여 확인하세요. [한국어 학습·제작 가이드](./docs/authoring-ko.md)
+**한국어로 시작하기** · 단위원의 30°와 150°에서 어느 좌표가 같을까요? 웹에서는 점을 옮겨 보고, 전자책에서는 두 점이 놓인 선을 따라가며 확인하세요. [한국어 학습·제작 가이드](./docs/authoring-ko.md)
 
 For an example, open [“Why adaptive optimizers exist”](https://huggingface.co/spaces/dlouapre/tangible-optimizers) on Hugging Face Spaces. The lesson lets you play or seek through the explanation, orbit the loss landscape, move the starting point, change optimizer settings, pause for exploration, and ask written questions to an LLM assistant.
 
@@ -31,10 +31,16 @@ Writing a lesson, previewing its scene, and reviewing it with silent narration r
 ```bash
 git clone https://github.com/pryins-bit/tangible.git
 cd tangible
+if [ ! -f lessons/circle-symmetry-ko/reading.json ]; then
+  git switch --detach origin/feat/personal-reading-desk || git switch --detach origin/feat/ko-mobile-player
+fi
 corepack enable
-pnpm install
+pnpm install --frozen-lockfile
 pnpm build
 ```
+The shell block selects the reading-desk branch while the change is in review.
+Once the default branch contains the illustrated lesson, the clone already
+has everything the walkthrough uses. Run the block in Bash or Git Bash.
 If your Node installation does not include Corepack, follow the
 [official pnpm installation guide](https://pnpm.io/installation).
 
@@ -48,6 +54,21 @@ captions on. Move the point from 30° to 150° and compare its horizontal and
 vertical coordinates. The lesson uses Korean captions and has three pauses
 for exploration. Stop the preview with `Ctrl+C`.
 This requires no FFmpeg, speech model, or API key.
+
+Use **화면 설정** to change text size, colors, and the order of the scene and
+reading panel. To read away from the player, choose **글로 읽기** on the start
+screen or open **읽기 자료**. You can also generate an EPUB directly from
+the lesson source:
+
+```bash
+pnpm lesson export --lesson lessons/circle-symmetry-ko --format epub
+```
+
+Open `lessons/circle-symmetry-ko/build/reading/circle-symmetry-ko.epub`
+in an EPUB reader. The text reflows, and the three authored diagrams show
+the comparisons in black and white. Use the web lesson to drag a point.
+HTML, Markdown for a wiki, and MDX are also available.
+[Reading formats and commands](./DOCUMENTATION.md#export-a-reading-edition)
 
 For an example with two scenes, run
 `pnpm lesson preview --silent --lesson lessons/unit-circle`. Move the red point

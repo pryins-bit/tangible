@@ -8,7 +8,7 @@ describe("lesson assistant drawer", () => {
     const toggle = panel.el.querySelector(".xv-assistant-toggle") as HTMLButtonElement;
     const body = panel.el.querySelector(".xv-assistant-body") as HTMLElement;
 
-    expect(toggle.textContent).toBe("Ask about this lesson");
+    expect(toggle.textContent).toBe("이 내용 질문하기");
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(toggle.getAttribute("aria-controls")).toBe(body.id);
     expect(body.hidden).toBe(true);

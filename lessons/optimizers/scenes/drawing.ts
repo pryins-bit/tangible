@@ -3,7 +3,7 @@ import type { ParameterActivityMap } from "@tangible/player";
 import { drawControls, drawStep } from "./controls.js";
 import type { OptimizerFrame } from "./frame.js";
 import { MAX_STEPS, type Trajectory } from "./model.js";
-import { cssPixels, cssWidth, landscapeBox, lossPlotBox, SERIES, type View } from "./view.js";
+import { cssPixels, cssWidth, landscapeBox, lossPlotBox, narrowPortrait, SERIES, type View } from "./view.js";
 
 const BACKGROUND = "#050609";
 const FOREGROUND = "#f5f7fa";
@@ -39,6 +39,10 @@ function drawCameraReadout(g: CanvasRenderingContext2D, view: View, state: Reado
   g.textBaseline = "middle";
   const y = view.height - cssPixels(view, CAMERA_READOUT_BOTTOM_INSET);
   const landscape = landscapeBox(view);
+  if (narrowPortrait(view)) {
+    g.fillText("드래그하여 회전", landscape.x, landscape.y + landscape.height + cssPixels(view, 12));
+    return;
+  }
   if (cssWidth(view) < 900) {
     g.fillText("drag to orbit · scroll to zoom", landscape.x, y);
     return;

@@ -13,6 +13,8 @@ import type { Schema, Keyframe, ParamSpec, ParamValue } from "@tangible/core";
 import { StateStore, Reconciler } from "@tangible/player";
 import { loadScene, loadLessonScenes } from "./scene-loader.js";
 import { loadManifest, loadSceneManifest, sceneFile, type Manifest } from "./manifest.js";
+import { checkLesson, lessonReference } from "./authoring.js";
+import { runAuthoringJson } from "./authoring-json.js";
 import { refSheet } from "./ref.js";
 import { scaffold } from "./scaffold.js";
 import { bundleSite } from "./bundle.js";
@@ -20,7 +22,7 @@ import { renderFrame } from "./frame.js";
 import { renderVideo } from "./video.js";
 import { preview } from "./preview.js";
 import { browserAudioArtifacts } from "./transcode.js";
-import { buildAssistantContext, emitAssistantContext } from "./assistant-context.js";
+import { emitAssistantContext } from "./assistant-context.js";
 import { createAssistantApi, serveLesson } from "./assistant-server.js";
 import { bundleScenePreview } from "./scene-preview-bundle.js";
 import { runAssistantEval } from "./assistant-eval.js";
@@ -33,6 +35,14 @@ import { selectNarration, type NarrationMode } from "./narration.js";
 
 async function main() {
   const argv = process.argv.slice(2);
+  if (argv.includes("--json")) {
+    // Keep console output from imported lesson modules out of the JSON stream.
+    console.log = console.info = console.debug = console.error;
+    const result = await runAuthoringJson(argv);
+    process.stdout.write(JSON.stringify(result) + "\n");
+    process.exitCode = result.ok ? 0 : 1;
+    return;
+  }
   const cmd = argv[0];
   const flags = parseFlags(argv.slice(1));
 
@@ -108,23 +118,11 @@ async function main() {
 // --- commands ---
 
 async function cmdCheck(flags: Flags): Promise<number> {
-  const lessonDir = flags.lesson ?? process.cwd();
-  const manifest = await loadManifest(lessonDir);
-  const scene = await loadLessonScenes(lessonDir, manifest, { requireRuntime: true });
-  let errors = 0;
-  const file = "script.md";
-  const script = await readFile(join(lessonDir, file), "utf8");
-  const diags = check(parseScript(script, file), scene);
-  for (const d of diags) {
-    console.error(formatDiagnostic(d));
-    if (d.severity === "error") errors++;
+  const { diagnostics } = await checkLesson(flags.lesson ?? process.cwd());
+  for (const item of diagnostics) {
+    console.error(item.loc ? formatDiagnostic({ ...item, loc: item.loc }) : `script.md: ${item.message}`);
   }
-  try {
-    await buildAssistantContext(lessonDir, manifest, scene, script);
-  } catch (error) {
-    console.error(`${file}: assistant: ${error instanceof Error ? error.message : String(error)}`);
-    errors++;
-  }
+  const errors = diagnostics.filter((item) => item.severity === "error").length;
   console.error(errors === 0 ? "check: no errors" : `check: ${errors} error(s)`);
   return errors === 0 ? 0 : 1;
 }
@@ -417,19 +415,8 @@ function simulateDrag(idx: ReturnType<typeof buildIndex>, schema: Schema, sceneS
 }
 
 async function cmdRef(flags: Flags): Promise<void> {
-  const lessonDir = flags.lesson ?? process.cwd();
-  const manifest = await loadManifest(lessonDir);
-  const scene = await loadLessonScenes(lessonDir, manifest);
-  if (scene.scenes) {
-    const ids = flags.scene ? [flags.scene] : Object.keys(scene.scenes);
-    for (const id of ids) {
-      if (!Object.hasOwn(scene.scenes, id)) die(`unknown scene "${id}"`);
-      console.log(refSheet(`${manifest.id} / ${id}`, scene.scenes[id]!));
-    }
-  } else {
-    if (flags.scene) die("--scene requires a manifest with multiple scenes");
-    console.log(refSheet(manifest.id, scene));
-  }
+  const { lessonId, scenes } = await lessonReference(flags.lesson ?? process.cwd(), flags.scene);
+  for (const { id, info } of scenes) console.log(refSheet(id === null ? lessonId : `${lessonId} / ${id}`, info));
 }
 
 // --- helpers ---

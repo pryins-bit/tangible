@@ -4,6 +4,8 @@
 
 Each lesson combines a scene that learners can manipulate with spoken explanation and synchronized visual changes. Lessons can also include an AI assistant that answers questions and demonstrates ideas directly in the scene, and they can be published as 🤗 Hugging Face Spaces.
 
+**한국어로 시작하기** · 단위원 위의 30°와 150°는 어느 좌표가 같을까요? 한국어 자막을 켜고 예측한 뒤 점을 움직여 확인하세요. [한국어 학습·제작 가이드](./docs/authoring-ko.md)
+
 For an example, open [“Why adaptive optimizers exist”](https://huggingface.co/spaces/dlouapre/tangible-optimizers) on Hugging Face Spaces. The lesson lets you play or seek through the explanation, orbit the loss landscape, move the starting point, change optimizer settings, pause for exploration, and ask written questions to an LLM assistant.
 
 <p align="center">
@@ -27,7 +29,7 @@ Every scene renders from the lesson's parameters at the current lesson time. See
 Writing a lesson, previewing its scene, and reviewing it with silent narration require nothing more than Node.js 22 or newer, Git, and pnpm. Node 22 includes Corepack, which can activate the pnpm version pinned by the repository:
 
 ```bash
-git clone https://github.com/scienceetonnante/tangible.git
+git clone https://github.com/pryins-bit/tangible.git
 cd tangible
 corepack enable
 pnpm install
@@ -38,11 +40,13 @@ If your Node installation does not include Corepack, follow the
 
 You can check that everything works by starting one of the example lessons in silent mode (see below):
 ```bash
-pnpm lesson preview --silent --lesson lessons/optimizers
+pnpm lesson preview --silent --lesson lessons/circle-symmetry-ko
 ```
 
-Open the local address printed by the command, press Start, and enable captions.
-Try the controls, pause, seek, and resume. Stop the preview with `Ctrl+C`.
+Open the local address printed by the command, press **학습 시작**, and turn
+captions on. Move the point from 30° to 150° and compare its horizontal and
+vertical coordinates. The lesson uses Korean captions and has three pauses
+for exploration. Stop the preview with `Ctrl+C`.
 This requires no FFmpeg, speech model, or API key.
 
 For an example with two scenes, run
@@ -279,8 +283,7 @@ account.
 
 ## Current scope and limitations
 
-*Tangible* currently supports desktop and tablet layouts. Portrait phones ask visitors to rotate the device or use a larger screen. 
-Phone landscape uses a compact layout that is still being refined.
+The player runs on desktop, tablet, and phone. In portrait, the scene remains interactive above the lesson controls. Each scene supplies its own responsive drawing and labels. Use the learning-view selector to move between the scene, chapters, transcript, recall cards, and review notes. The player shows Korean controls while each lesson keeps its authored narration and captions.
 
 Local previews require no paid service. Hosted narration may incur costs when
 uncached audio is generated, and a dedicated endpoint can also incur hosting
@@ -296,7 +299,7 @@ compatible Qwen endpoint. Other local voices and improved alignment remain plann
 - `lessons/` contains the example lessons, and it is where your own lesson goes.
 - `DOCUMENTATION.md` contains the authoring workflow and reference appendix.
 - `CONTRIBUTING.md` contains framework guidance and the TTS improvement plan.
-- `docs/assets/` contains images used by this README.
+- `assets/` contains images used by this README.
 - `e2e/` contains the browser tests.
 
 Run `pnpm lesson --help` to list the available commands, and `pnpm lesson help <command>` to see the main options of one of them.
@@ -310,6 +313,8 @@ Run `pnpm lesson --help` to list the available commands, and `pnpm lesson help <
 
 
 ## Acknowledgements
+
+This fork builds on [Tangible by scienceetonnante](https://github.com/scienceetonnante/tangible). The examples and authoring engine come from that project.
 
 Inspired by the [interactive explorables](https://eater.net/quaternions) of Ben Eater and Grant Sanderson, and the article by [Andy Matuschak](https://medium.com/khan-academy-early-product-development/narrated-explorables-three-mental-models-e16e0d80e4c1).
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Handle, PlainState } from "@tangible/core";
 import { ScenePreview } from "./scene-preview.js";
 import type { SceneContext, SceneModule, SceneFrame } from "./scene-host.js";
@@ -58,7 +58,9 @@ describe("ScenePreview", () => {
     preview.dispose();
   });
 
-  it("keeps handle and scene-control writes until reset", () => {
+  it("keeps handle and scene-control writes until reset", ({ onTestFinished }) => {
+    const now = vi.spyOn(performance, "now").mockReturnValue(1000);
+    onTestFinished(() => now.mockRestore());
     const mount = document.createElement("main");
     const data = fixture();
     const preview = new ScenePreview({ mount, scene: data.scene });
@@ -69,7 +71,7 @@ describe("ScenePreview", () => {
     expect(preview.store.plain.theta).toBe(2);
     preview.render();
     expect(data.frames.at(-1)!.activity.theta!.source).toBe("user");
-    expect(data.frames.at(-1)!.activity.theta!.strength).toBeGreaterThan(0.99);
+    expect(data.frames.at(-1)!.activity.theta!.strength).toBe(1);
 
     data.context().write("theta", 7);
     expect(preview.store.plain.theta).toBe(7);

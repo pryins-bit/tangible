@@ -30,7 +30,7 @@ export class PausePanel {
 
     const title = document.createElement("p");
     title.className = "xv-pause-title";
-    title.textContent = "Paused";
+    title.textContent = "잠시 멈춤";
 
     this.promptEl = document.createElement("p");
     this.promptEl.className = "xv-pause-prompt";
@@ -41,7 +41,7 @@ export class PausePanel {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "xv-pause-button";
-    button.textContent = "Continue";
+    button.textContent = "계속하기";
     button.onclick = () => actions.onContinue();
 
     this.el.append(text, button);

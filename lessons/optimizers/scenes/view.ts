@@ -46,6 +46,11 @@ export const TOGGLES = [
 const ALGORITHM_X = 0.56;
 const ALGORITHM_WIDTH = 0.2;
 
+/** The portrait player moves the board below the scene, freeing the full right column. */
+export function narrowPortrait(view: View): boolean {
+  return cssWidth(view) <= 600 && view.height >= view.width;
+}
+
 export function landscapeBox(view: View) {
   const height = Math.min(view.width * 0.44, view.height * 0.74);
   const width = Math.min(height * 1.3, view.width * 0.545);
@@ -53,11 +58,15 @@ export function landscapeBox(view: View) {
 }
 
 export function lossPlotBox(view: View) {
+  if (narrowPortrait(view)) {
+    return { x: view.width * 0.09, y: view.height * 0.64, width: view.width * 0.43, height: view.height * 0.15 };
+  }
   return { x: view.width * 0.57, y: view.height * 0.685, width: view.width * 0.415, height: view.height * 0.115 };
 }
 
 export function sliderBox(view: View, definition: SliderDefinition) {
-  const [x0, x1] = definition.section === "problem" ? [0.015, 0.445] : [0.568, 0.756];
+  const right = narrowPortrait(view) ? 0.975 : 0.756;
+  const [x0, x1] = definition.section === "problem" ? [0.015, 0.445] : [0.568, right];
   const y = isCompactHeight(view) ? (definition.compactY ?? definition.y) : definition.y;
   return { x0: view.width * x0, x1: view.width * x1, y: view.height * y };
 }
@@ -73,6 +82,11 @@ export function stepBox(view: View) {
 }
 
 export function toggleBox(view: View, index: number) {
+  if (narrowPortrait(view)) {
+    const gap = cssPixels(view, 3);
+    const width = (view.width * 0.435 - 2 * gap) / 3;
+    return { x: view.width * 0.56 + index * (width + gap), y: cssPixels(view, 2), width, height: cssPixels(view, 44) };
+  }
   return {
     x: view.width * (0.568 + index * 0.0624),
     y: view.height * 0.035,
@@ -96,7 +110,7 @@ export function algorithmGroupBox(view: View, optimizer: OptimizerName) {
   return {
     x: view.width * ALGORITHM_X,
     y: view.height * vertical[0],
-    width: view.width * ALGORITHM_WIDTH,
+    width: view.width * (narrowPortrait(view) ? 0.43 : ALGORITHM_WIDTH),
     height: view.height * vertical[1],
   };
 }
@@ -110,5 +124,5 @@ export function cssWidth(view: View): number {
 }
 
 function isCompactHeight(view: View): boolean {
-  return view.height / (view.pixelRatio ?? 1) < 440;
+  return narrowPortrait(view) || view.height / (view.pixelRatio ?? 1) < 440;
 }

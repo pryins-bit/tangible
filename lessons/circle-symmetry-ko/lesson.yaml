@@ -1,0 +1,9 @@
+id: circle-symmetry-ko
+title: 30도와 150도에서 같은 좌표는?
+promise: 단위원에서 y축 대칭과 반 바퀴 회전이 두 좌표의 부호를 어떻게 바꾸는지 구별한다.
+tags: [mathematics, trigonometry, korean]
+scene: ./scenes/scene.ts
+defaults:
+  anticipation: 0
+  ease: inOutCubic
+  transition: 0.8

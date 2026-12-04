@@ -84,7 +84,7 @@ async function main() {
 main().catch((error) => {
   console.error("lesson loading failed:", error);
   const status = document.querySelector(".xv-bootstrap-status");
-  if (status) status.textContent = "This lesson could not load. Check your connection and reload the page.";
+  if (status) status.textContent = "학습 자료를 불러올 수 없습니다. 연결을 확인한 뒤 새로고침하세요.";
 });
 `;
 
@@ -165,7 +165,7 @@ export async function bundleAssistantServer(outDir: string, limits: AssistantLim
 function indexHtml(manifest: Manifest): string {
   const title = escapeHtml(manifest.title);
   return `<!doctype html>
-<html lang="en">
+<html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -182,8 +182,8 @@ body { margin: 0; font-family: system-ui, sans-serif; background: #0b111a; }
 </style>
 </head>
 <body>
-<div id="app"><div class="xv-bootstrap"><main class="xv-bootstrap-content"><h1>${title}</h1><p class="xv-bootstrap-status" role="status">Loading lesson…</p></main></div></div>
-<noscript>This lesson requires JavaScript. A video fallback can be linked here.</noscript>
+<div id="app"><div class="xv-bootstrap"><main class="xv-bootstrap-content"><h1>${title}</h1><p class="xv-bootstrap-status" role="status">학습 자료를 불러오는 중…</p></main></div></div>
+<noscript>이 학습 자료를 열려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
 <script src="player.js"></script>
 </body>
 </html>

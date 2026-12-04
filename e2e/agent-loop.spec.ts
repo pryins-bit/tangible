@@ -29,10 +29,18 @@ test("agent loop: check catches error → fix → build → state + frame", () =
   expect(bad.status).toBe(1);
   expect(bad.stderr).toContain("did you mean");
   expect(bad.stderr).toContain("show.projection");
+  const report = lesson(["check", "--lesson", dir, "--json"]);
+  expect(report.status).toBe(1);
+  expect(JSON.parse(report.stdout)).toMatchObject({
+    version: 1, command: "check", ok: false,
+    diagnostics: [{ severity: "error", loc: { file: "script.md", line: 3 }, message: expect.stringContaining("did you mean") }],
+  });
 
   // 2. After the fix, check passes.
   writeFileSync(join(dir, "script.md"), fixedScript);
-  expect(lesson(["check", "--lesson", dir]).status).toBe(0);
+  const checked = lesson(["check", "--lesson", dir, "--json"]);
+  expect(checked.status).toBe(0);
+  expect(JSON.parse(checked.stdout)).toMatchObject({ ok: true, diagnostics: [] });
 
   // 3. Build the static bundle with deterministic silent audio.
   expect(lesson(["build", "--bundle", "--silent", "--lesson", dir]).status).toBe(0);

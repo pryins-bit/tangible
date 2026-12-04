@@ -32,9 +32,9 @@ export class AssistantPanel {
     this.onExpandedChange = opts.onExpandedChange;
     this.el = document.createElement("section");
     this.el.className = "xv-assistant";
-    this.el.setAttribute("aria-label", "Lesson assistant");
+    this.el.setAttribute("aria-label", "학습 도우미");
 
-    this.toggle = button("Ask about this lesson", "xv-assistant-toggle");
+    this.toggle = button("이 내용 질문하기", "xv-assistant-toggle");
     this.toggle.type = "button";
     this.toggle.setAttribute("aria-expanded", String(opts.startOpen === true));
     this.body = div("xv-assistant-body");
@@ -51,13 +51,13 @@ export class AssistantPanel {
     this.input = document.createElement("input");
     this.input.className = "xv-assistant-input";
     this.input.type = "text";
-    this.input.placeholder = "Pause the lesson to ask a question";
-    this.input.setAttribute("aria-label", "Ask a question about this lesson");
+    this.input.placeholder = "일시정지하면 질문할 수 있어요";
+    this.input.setAttribute("aria-label", "궁금한 내용을 입력하세요");
     this.input.maxLength = opts.maxQuestionCharacters ?? 1000;
 
-    this.askButton = button("Ask", "xv-assistant-ask");
+    this.askButton = button("질문 보내기", "xv-assistant-ask");
     this.askButton.type = "submit";
-    this.cancelButton = button("Cancel", "xv-assistant-cancel");
+    this.cancelButton = button("취소", "xv-assistant-cancel");
     this.cancelButton.type = "button";
     this.cancelButton.hidden = true;
     this.cancelButton.onclick = opts.onCancel;
@@ -72,7 +72,7 @@ export class AssistantPanel {
 
     this.status = div("xv-assistant-status");
     this.status.setAttribute("role", "status");
-    const clear = button("Clear conversation", "xv-assistant-clear");
+    const clear = button("대화 지우기", "xv-assistant-clear");
     clear.type = "button";
     clear.onclick = () => {
       this.history.length = 0;
@@ -96,7 +96,7 @@ export class AssistantPanel {
 
   setPauseEnabled(enabled: boolean): void {
     this.pauseEnabled = enabled;
-    this.input.placeholder = enabled ? "Ask a question about this lesson" : "Pause the lesson to ask a question";
+    this.input.placeholder = enabled ? "궁금한 내용을 입력하세요" : "일시정지하면 질문할 수 있어요";
     this.updateEnabled();
   }
 

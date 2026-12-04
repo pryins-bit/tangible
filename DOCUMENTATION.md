@@ -1,5 +1,7 @@
 # Tangible documentation
 
+[한국어 학습·제작 가이드](./docs/authoring-ko.md) covers the learning views, agent commands, and local validation in Korean.
+
 Start with the [README walkthrough](./README.md#build-your-own-lesson) for your
 first lesson. This guide covers the complete authoring workflow and includes
 the command, file-format, and directive reference. Framework development is
@@ -59,8 +61,10 @@ scenes/
 assets/              optional authored assets
 ```
 
-The generated `build/` and `.cache/` directories must not be edited or
-committed. Tangible currently assumes that every lesson is in English.
+The build writes generated files under `build/` and `.cache/`. Edit the
+lesson source and leave the generated files out of commits. The player
+controls are in Korean. The lesson's own text determines its captions, and the
+selected voice determines which narration languages it can pronounce.
 
 New lessons omit production speech configuration. This keeps scene development,
 silent builds, and offline narration independent of paid credentials. Add a
@@ -69,8 +73,8 @@ provider-backed preview or deployment then requires that section.
 
 Write a concise, one-sentence `promise` in `lesson.yaml`. Tangible uses it as the
 public description in the Hugging Face Space card. The lesson start screen shows
-the title, interaction guidance, loading status, Start button, and
-phone-orientation notice. The player renders the initial scene behind a
+the title, interaction guidance, loading status, and a Korean start button.
+The player renders the initial scene behind a
 translucent, input-blocking card, so lesson authors do not create or style a
 separate onboarding screen.
 
@@ -230,8 +234,10 @@ Use these principles for future lessons:
   controls, and the assistant in its configured initial state. The landing card
   can hide scene layout failures.
 
-For the current player, include 667 × 375, 844 × 390, and 896 × 414 phone
-landscape windows in the review set, alongside a desktop and a tablet. Capture
+Include a portrait phone (for example, 390 × 844), portrait tablet, and desktop
+alongside 667 × 375, 844 × 390, and 896 × 414 phone landscape windows.
+In portrait, start the lesson, drag a scene control, and reach the captions,
+playback controls, and learning-view selector. Capture
 screenshots at the same meaningful lesson time so that comparisons exercise the
 same controls and board content.
 
@@ -273,10 +279,17 @@ which can be much wider than an embedded lesson. Test the reference size,
 player, and resizing while paused. Use the same `designSize` across scenes
 when their controls should keep the same apparent size through a scene switch.
 
-The standard player adds a small “Made with Tangible” link at the right end of
-the playback controls. Scenes must not reproduce or position this link. If a
-scene changes the colors of the player controls, keep `.xv-credit` readable and
-preserve its visible keyboard focus indicator.
+The standard player owns the learning-view selector and playback controls.
+Scene styles should preserve their visible keyboard focus indicators.
+Project attribution and the license are linked from the repository README.
+
+The selector labeled **학습 화면** works across lessons. Its scene view keeps
+the drawing in focus. Its chapter map seeks to a compiled chapter marker,
+and its transcript seeks to the start of a caption. Recall cards use the
+caption text for a hide-and-reveal exercise. Review notes take a timestamp
+when the learner starts typing. Learners can seek back to saved notes in the
+same browser and lesson. When local storage is unavailable the notes panel
+displays the storage status and keeps notes for the current visit.
 
 The exact file format and scene exports are described in
 [the reference](#lesson-files-and-manifest).
@@ -1607,6 +1620,29 @@ already inside that directory.
 Run `pnpm lesson --help` for a short overview or
 `pnpm lesson help <command>` for common options and examples.
 
+#### Machine-readable commands
+
+Use the first `--silent` in these examples as a pnpm option. It suppresses the
+package script banner so stdout is a single JSON document.
+
+```bash
+pnpm --silent lesson help --json
+pnpm --silent lesson new my-lesson --lesson lessons/my-lesson --json
+pnpm --silent lesson ref --lesson lessons/unit-circle --scene circle --json
+pnpm --silent lesson check --lesson lessons/my-lesson --json
+```
+
+The response contains `version` (currently `1`), `command`, and `ok`.
+`help` lists supported commands and exit codes. A successful `new` returns
+`lessonId`, the absolute `directory`, and relative `files`. An existing
+destination produces an error. A `ref` response identifies the initial
+scene and lists each scene's `id`, `file`, `schema`, `presets`, `constants`,
+`groups`, and `bakers` with their read and write sets. For a single-module
+manifest, `initialScene` and the module's `id` are both `null`.
+A `check` result supplies `diagnostics`. A script diagnostic can identify the
+source file in `loc.file` and its one-based line and column in `loc.line` and
+`loc.col`. Success exits with status 0. Errors exit with status 1.
+
 #### Typical command sequence
 
 Create a lesson directory:
@@ -1790,8 +1826,8 @@ scenes/
 assets/                 optional authored assets
 ```
 
-`build/` and `.cache/` are generated and gitignored. Tangible currently assumes
-that every lesson is in English. A lesson has one script, one voice, one set of
+`build/` and `.cache/` are generated and gitignored. A lesson has one
+authored script, one voice, one set of
 captions, one assistant guide, and either one scene module or a registry of scenes.
 
 Chapters are markers on the narration timeline. They do not select scene files.
@@ -1914,8 +1950,9 @@ deployment:
 
 `promise` is the one-sentence public description included in the Hugging Face
 Space card prepared by Tangible. It does not appear inside the lesson player.
-The start screen shows the title, Start button, interaction guidance, loading
-and failure states, and the portrait-phone orientation notice. The framework
+The start screen shows the title, Korean start button, interaction guidance,
+and loading and failure states. Portrait users can start the lesson in place.
+The framework
 shows this content in a translucent card over the initial lesson scene and
 prevents scene interaction until narration starts.
 

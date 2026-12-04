@@ -5,7 +5,7 @@ async function openLesson(page: Page) {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/multi/index.html", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Start lesson", exact: true }).click();
+  await page.getByRole("button", { name: "학습 시작", exact: true }).click();
   await page.evaluate(() => window.__player.clock.pause());
   const tracks = await (await page.request.get("/multi/tracks.json")).json() as LessonTracks;
   return { errors, tracks };
@@ -55,10 +55,10 @@ test("the graph remains visible at its pause and playback resumes into the circl
   expect(errors).toEqual([]);
 });
 
-test("both scenes remain usable at desktop and phone landscape sizes", async ({ page }, testInfo) => {
+test("both scenes remain usable across desktop, portrait and landscape sizes", async ({ page }, testInfo) => {
   const { tracks, errors } = await openLesson(page);
-  await page.getByRole("button", { name: "Show captions" }).click();
-  for (const [width, height] of [[1200, 800], [667, 375], [844, 390], [896, 414]]) {
+  await page.getByRole("button", { name: "자막 켜기" }).click();
+  for (const [width, height] of [[1200, 800], [360, 780], [412, 915], [768, 1024], [667, 375], [844, 390], [896, 414]]) {
     await page.setViewportSize({ width: width!, height: height! });
     for (const chapter of [0, 1]) {
       await seek(page, tracks.chapters[chapter]!.t + 1);

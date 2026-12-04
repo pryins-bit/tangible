@@ -68,7 +68,6 @@ body.python-page { background: #090c12; }
 .python-lesson .xv-overlay { pointer-events: none; }
 .python-workspace { position: absolute; inset: 0 0 44px; padding: 14px; box-sizing: border-box; background: radial-gradient(circle at 80% 0%, #172039, #090c12 48%); pointer-events: auto; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
 .python-titlebar { height: 38px; display: flex; align-items: center; justify-content: space-between; color: #dbe5ff; font-size: 14px; }
-.python-mark { color: #67e8f9; font: 700 18px ui-monospace, SFMono-Regular, Menlo, monospace; }
 .python-status { color: #8190aa; font-size: 12px; }
 .python-main { height: calc(100% - 42px); display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(250px, 1fr); gap: 12px; }
 .python-panel { min-width: 0; overflow: hidden; border: 1px solid #273249; border-radius: 9px; background: rgba(12, 17, 28, 0.96); box-shadow: 0 14px 36px rgba(0,0,0,.25); }
@@ -107,4 +106,17 @@ body.python-page { background: #090c12; }
 .xv-shell:has(.python-lesson) .xv-assistant-input { border-color: #35435e; background: #141c2b; color: #eef2ff; }
 .xv-shell:has(.python-lesson) .xv-assistant button { border-color: #35435e; background: #141c2b; color: #dce5f5; }
 .xv-shell:has(.python-lesson) .xv-assistant-footer { color: #8190aa; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .xv-shell:not(.xv-export) .python-lesson { --xv-scene-height: clamp(410px, 62dvh, 560px); }
+  .python-workspace { inset: 0; padding: 10px; }
+  .python-titlebar { gap: 8px; }
+  .python-status { text-align: right; }
+  .python-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: 3fr 2fr; gap: 8px; }
+  .python-panel { min-height: 0; }
+  .python-output-panel .python-panelbar { height: 48px; flex-shrink: 0; }
+  .python-panelbar button { min-width: 44px; min-height: 44px; }
+  .python-hint { display: none; }
+  .python-output { padding: 9px 12px; }
+}
+
 `;

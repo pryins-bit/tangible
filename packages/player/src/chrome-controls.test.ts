@@ -64,6 +64,6 @@ describe("Chrome play button", () => {
     media.paused = false;
     chrome.update(1.04);
     expect(button.textContent).toBe("⏸");
-    expect(button.getAttribute("aria-label")).toBe("Pause lesson");
+    expect(button.getAttribute("aria-label")).toBe("일시정지");
   });
 });

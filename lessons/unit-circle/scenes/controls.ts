@@ -40,6 +40,9 @@ export function angleControls(ctx: SceneContext, title: string, description: str
 export function plotBounds(ctx: SceneContext) {
   const { width, height } = ctx.viewport();
   const scale = width / (ctx.canvas.getBoundingClientRect().width || width);
+  if (width / scale <= 600 && height > width * 0.7) {
+    return { left: width * 0.08, right: width * 0.92, top: height * 0.21, bottom: height * 0.61, scale };
+  }
   return { left: width * 0.09, right: width * 0.65, top: height * 0.23, bottom: height - 146 * scale, scale };
 }
 
@@ -60,5 +63,12 @@ const STYLE = `
 .trig-controls p { font-size: 12px; line-height: 1.4; color: #596f70; }
 .trig-player .xv-board { top: 23%; right: 3%; width: 25%; height: 22%; padding: 8px; font-size: 18px; }
 .trig-player .xv-captions { color: #243d45; text-shadow: none; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .trig-scene header { width: 90%; }
+  .trig-controls { top: 64%; left: 5%; right: 5%; width: auto; }
+  .trig-controls label { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .trig-controls input { flex: 1; min-width: 0; }
+  .trig-controls p { margin: 5px 0; }
+}
 @media (max-height: 500px) { .trig-controls p { display: none; } .trig-player .xv-board { font-size: 15px; } }
 `;

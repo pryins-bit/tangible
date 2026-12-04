@@ -22,9 +22,15 @@ describe("scene sizing", () => {
     }
   });
 
+  it("retains the scene size for DOM-only lessons that hide their canvas", () => {
+    const canvas = document.createElement("canvas"), container = document.createElement("div");
+    vi.spyOn(container, "getBoundingClientRect").mockReturnValue({ width: 960, height: 540 } as DOMRect);
+    expect(resizeScene(canvas, container)).toMatchObject({ width: 960, height: 540 });
+  });
+
   it("separates scene coordinates, CSS magnification, and display density", () => {
     const canvas = document.createElement("canvas"), container = document.createElement("div");
-    vi.spyOn(container, "getBoundingClientRect").mockReturnValue({ width: 2560, height: 1440 } as DOMRect);
+    vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue({ width: 2560, height: 1440 } as DOMRect);
     vi.spyOn(window, "devicePixelRatio", "get").mockReturnValue(2);
     expect(resizeScene(canvas, container, designSize)).toEqual({ width: 1280, height: 720, scale: 2, canvasScale: 4 });
     expect(canvas.width).toBe(5120);

@@ -1,5 +1,13 @@
 # Repository agent instructions
 
+## 🔴 저장소를 바꾸면 같은 PR에서 이 안내 파일도 갱신한다 (마스터 2026-12-23)
+
+앱·자료·폴더를 새로 만들거나 옮기거나 없애면 **같은 PR에서** 루트 `AGENTS.md`·`CLAUDE.md`와 매니페스트를 고친다. 아래 '최근 변경' 절 맨 위에 **이름, 위치(경로), 여는 주소(없으면 여는 방법), 개수**를 한 줄로 적는다. 빠진 채로 머지하지 않는다. 매니페스트가 없는 저장소라 파일 목록은 `repomix-output.xml`(아래 명령)로 갱신한다.
+
+## 최근 변경
+
+- (아직 없음)
+
 `AGENTS.md` links to this file so the same rules apply across agent clients.
 
 ## First choose the workstream
